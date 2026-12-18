@@ -8,21 +8,18 @@
     <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="width: 100%; max-width: 600px; margin: 0 auto; background-color: #f8f8ff; mso-table-lspace: 0pt; mso-table-rspace: 0pt;">
         <tr>
             <td style="padding: 40px 30px 30px 30px;">
-                <!-- Logo Section with Fallback -->
-                <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="width: 100%; margin-bottom: 25px; {{logoDisplay}} mso-table-lspace: 0pt; mso-table-rspace: 0pt;">
+                <!-- Logo Section (only rendered when COMPANY_LOGO_URL is set; alt text covers blocked images) -->
+                {{#companyLogoUrl}}
+                <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="width: 100%; margin-bottom: 25px; mso-table-lspace: 0pt; mso-table-rspace: 0pt;">
                     <tr>
                         <td align="center" style="text-align: center;">
-                            <!-- Logo with Text Fallback -->
-                            <div style="font-size: 24px; font-weight: bold; color: #303030; padding: 15px 25px; background-color: #e9b44c; border: 3px solid #303030; display: inline-block; {{logoDisplay}}">
-                                {{companyName}}
-                            </div>
-                            <!-- Actual Image (may be blocked) -->
-                            <div style="{{logoDisplay}}">
-                                <img src="{{companyLogoUrl}}" alt="{{logoAltText}}" width="200" style="max-width: {{logoMaxWidth}}; height: auto; display: block; margin: 10px auto 0 auto; border: 0; outline: none; text-decoration: none;" />
-                            </div>
+                            {{#websiteUrl}}<a href="{{websiteUrl}}" style="text-decoration: none; display: inline-block;">{{/websiteUrl}}
+                                <img src="{{companyLogoUrl}}" alt="{{logoAltText}}" width="{{logoMaxWidth}}" style="max-width: {{logoMaxWidth}}px; height: auto; display: block; margin: 0 auto; border: 0; outline: none; text-decoration: none;" />
+                            {{#websiteUrl}}</a>{{/websiteUrl}}
                         </td>
                     </tr>
                 </table>
+                {{/companyLogoUrl}}
                 
                 <!-- Main Content -->
                 <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="width: 100%; mso-table-lspace: 0pt; mso-table-rspace: 0pt;">
@@ -74,19 +71,21 @@
                                 </tr>
                             </table>
                             
-                            <!-- Disclaimer Section -->
-                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="width: 100%; background-color: #303030; color: #f8f8ff; border: 3px solid #303030; margin-bottom: 0; {{contactDisplay}} mso-table-lspace: 0pt; mso-table-rspace: 0pt;">
+                            <!-- Disclaimer Section (only rendered when PHONE_NUMBER is set) -->
+                            {{#phoneNumber}}
+                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="width: 100%; background-color: #303030; color: #f8f8ff; border: 3px solid #303030; margin-bottom: 0; mso-table-lspace: 0pt; mso-table-rspace: 0pt;">
                                 <tr>
                                     <td align="center" style="padding: 20px; text-align: center;">
                                         <p style="margin: 0 0 10px 0; font-size: 14px; font-weight: bold; text-align: center; color: #f8f8ff; font-family: Arial, Helvetica, 'Segoe UI', sans-serif;">
                                             FOR URGENT MATTERS ONLY
                                         </p>
-                                        <p style="margin: 0; font-size: 12px; font-weight: normal; text-align: center; line-height: 1.4; color: #f8f8ff; font-family: Arial, Helvetica, 'Segoe UI', sans-serif; {{phoneDisplay}}">
+                                        <p style="margin: 0; font-size: 12px; font-weight: normal; text-align: center; line-height: 1.4; color: #f8f8ff; font-family: Arial, Helvetica, 'Segoe UI', sans-serif;">
                                             Phone: {{phoneNumber}}
                                         </p>
                                     </td>
                                 </tr>
                             </table>
+                            {{/phoneNumber}}
                         </td>
                     </tr>
                 </table>

@@ -1,118 +1,54 @@
 /**
  * @file Code.gs
- * @description This script automates the management of Gmail's vacation responder.
+ * @description Apps Script entry points for Gmail's vacation responder.
+ *
+ * This file is the adapter: it reads Script Properties, the clock and the
+ * script time zone, hands them to the pure functions in Domain.gs, and talks
+ * to Gmail. Configure the responder in Project Settings -> Script Properties;
+ * see README.md for the keys and their defaults.
  */
 
-/**
- * --- CONFIGURATION ---
- * @description User-specific settings for the vacation responder.
- */
-const CONFIG = {
-  // The duration (in days) from when this script runs until the vacation responder ends.
-  // Example: Script runs Thursday 6pm, you want Monday return → set DAYS_ACTIVE: 3
-  // (Thu 6pm + 3 days = Sun 6pm end, shows Mon return in email)
-  // This can be a decimal value (e.g., 3.5 for Tuesday return).
-  DAYS_ACTIVE: 3.5,
-
-  // The subject line of the vacation responder email.
-  RESPONSE_SUBJECT: "I'm currently out of office",
-
-  // If true, the auto-reply will only be sent to people in your contacts.
-  RESTRICT_TO_CONTACTS: true,
-
-  // If true, the auto-reply will only be sent to people in your domain.
-  RESTRICT_TO_DOMAIN: false,
-
-  // --- COMPANY BRANDING & CONTACT INFORMATION ---
-  // Company logo URL - must be publicly accessible (e.g., from your website or CDN)
-  // Leave empty ("") to disable logo display
-  COMPANY_LOGO_URL: "",
-  
-  // Company name - displayed in the email template
-  COMPANY_NAME: "Your Company Name",
-  
-  // Your name - displayed in the signature
-  YOUR_NAME: "Your Name",
-  
-  // --- CONTACT INFORMATION (optional) ---
-  // Leave empty ("") to hide specific contact information
-  PHONE_NUMBER: "",
-  WEBSITE_URL: "", // Used for logo clickable link
-  
-  // --- TEMPLATE CUSTOMIZATION ---
-  // Custom out-of-office message (optional)
-  CUSTOM_MESSAGE: "",
-  
-  // Logo display settings
-  LOGO_MAX_WIDTH: "200px", // Maximum width for the logo
-  LOGO_ALT_TEXT: "Company Logo" // Alt text for accessibility
-};
+/** End-time difference still treated as "already set" by a repeat run. */
+const UPDATE_TOLERANCE_MS = 60 * 60 * 1000;
 
 /**
- * @description Turns on the Gmail vacation responder using the settings from the CONFIG object.
+ * @description Turns on the Gmail vacation responder using the Script Properties.
  */
 function turnOnVacationResponder() {
   try {
-    const gmail = Gmail.Users.Settings.getVacation("me");
+    const config = parseConfig(PropertiesService.getScriptProperties().getProperties());
+    const schedule = computeSchedule(Date.now(), config.daysActive);
 
-    const startDate = new Date();
-    const endDate = new Date(startDate.getTime() + (CONFIG.DAYS_ACTIVE * 24 * 60 * 60 * 1000));
-    
-    // Calculate back-to-work date (one day after vacation responder ends)
-    const backToWorkDate = new Date(endDate.getTime() + (24 * 60 * 60 * 1000));
-
-    if (gmail.enableAutoReply) {
-      const currentEndDate = new Date(parseInt(gmail.endTime)).getTime();
-      const newEndDate = endDate.getTime();
-
-      if (currentEndDate === newEndDate) {
-        Logger.log("Vacation responder is already enabled and set to the correct end date.");
-        return;
-      }
-    }
-    const formattedBackToWorkDate = Utilities.formatDate(backToWorkDate, Session.getScriptTimeZone(), "yyyy-MM-dd");
-
-    // Get the HTML template and replace all variables
-    let responseBody = HtmlService.createHtmlOutputFromFile('gmail-response').getContent();
-    
-    // Create template variables object
-    const templateVariables = {
-      backToWorkDate: formattedBackToWorkDate,
-      companyLogoUrl: CONFIG.COMPANY_LOGO_URL,
-      companyName: CONFIG.COMPANY_NAME,
-      yourName: CONFIG.YOUR_NAME,
-      phoneNumber: CONFIG.PHONE_NUMBER,
-      websiteUrl: CONFIG.WEBSITE_URL || "#", // Use website URL for logo link, fallback to #
-      logoMaxWidth: CONFIG.LOGO_MAX_WIDTH,
-      logoAltText: CONFIG.LOGO_ALT_TEXT,
-      // Out of office message - use custom or default
-      outOfOfficeMessage: CONFIG.CUSTOM_MESSAGE || "I'm currently out of office with limited access to email.",
-      // Conditional display CSS
-      logoDisplay: CONFIG.COMPANY_LOGO_URL ? "" : "display: none;",
-      contactDisplay: CONFIG.PHONE_NUMBER ? "" : "display: none;",
-      phoneDisplay: CONFIG.PHONE_NUMBER ? "" : "display: none;"
+    const current = Gmail.Users.Settings.getVacation('me');
+    const currentState = {
+      enabled: Boolean(current.enableAutoReply),
+      endMs: Number(current.endTime)
     };
-    
-    // Replace all template variables
-    for (const [key, value] of Object.entries(templateVariables)) {
-      const regex = new RegExp(`{{${key}}}`, 'g');
-      responseBody = responseBody.replace(regex, value);
+    if (!needsUpdate(currentState, schedule, UPDATE_TOLERANCE_MS)) {
+      Logger.log('Vacation responder is already enabled and set to the correct end date.');
+      return;
     }
 
-    const vacationSettings = {
+    const timeZone = Session.getScriptTimeZone();
+    const lastAwayDate = Utilities.formatDate(new Date(schedule.endMs), timeZone, 'yyyy-MM-dd');
+    const backToWorkDate = addCalendarDays(lastAwayDate, 1);
+
+    const templateHtml = HtmlService.createHtmlOutputFromFile(config.templateName).getContent();
+    const responseBody = renderTemplate(templateHtml, buildTemplateVariables(config, backToWorkDate));
+
+    Gmail.Users.Settings.updateVacation({
       enableAutoReply: true,
-      responseSubject: CONFIG.RESPONSE_SUBJECT,
+      responseSubject: config.responseSubject,
       responseBodyHtml: responseBody,
-      restrictToContacts: CONFIG.RESTRICT_TO_CONTACTS,
-      restrictToDomain: CONFIG.RESTRICT_TO_DOMAIN,
-      startTime: startDate.getTime().toString(),
-      endTime: endDate.getTime().toString(),
-    };
-
-    Gmail.Users.Settings.updateVacation(vacationSettings, "me");
-    Logger.log("Vacation responder has been turned on.");
+      restrictToContacts: config.restrictToContacts,
+      restrictToDomain: config.restrictToDomain,
+      startTime: String(schedule.startMs),
+      endTime: String(schedule.endMs)
+    }, 'me');
+    Logger.log('Vacation responder has been turned on.');
   } catch (error) {
     Logger.log(`Error turning on vacation responder: ${error.toString()}`);
+    throw error;
   }
 }
 
@@ -121,13 +57,10 @@ function turnOnVacationResponder() {
  */
 function turnOffVacationResponder() {
   try {
-    const vacationSettings = {
-      enableAutoReply: false,
-    };
-
-    Gmail.Users.Settings.updateVacation(vacationSettings, "me");
-    Logger.log("Vacation responder has been turned off.");
+    Gmail.Users.Settings.updateVacation({ enableAutoReply: false }, 'me');
+    Logger.log('Vacation responder has been turned off.');
   } catch (error) {
     Logger.log(`Error turning off vacation responder: ${error.toString()}`);
+    throw error;
   }
 }

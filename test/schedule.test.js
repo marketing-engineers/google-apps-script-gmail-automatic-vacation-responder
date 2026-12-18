@@ -1,0 +1,86 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+const domain = require('../Domain.gs');
+
+const MS_PER_HOUR = 60 * 60 * 1000;
+const MS_PER_DAY = 24 * MS_PER_HOUR;
+
+/** Formats epoch ms as yyyy-MM-dd in a time zone, like Utilities.formatDate. */
+function localIsoDate(ms, timeZone) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(new Date(ms));
+}
+
+test('computeSchedule adds the configured days to the run time', () => {
+  // Thursday 2026-01-15 18:00 UTC.
+  const nowMs = Date.UTC(2026, 0, 15, 18, 0, 0);
+  assert.deepEqual({ ...domain.computeSchedule(nowMs, 3) }, {
+    startMs: nowMs,
+    endMs: Date.UTC(2026, 0, 18, 18, 0, 0)
+  });
+  assert.equal(domain.computeSchedule(nowMs, 3.5).endMs, Date.UTC(2026, 0, 19, 6, 0, 0));
+});
+
+test('computeSchedule rejects invalid input', () => {
+  assert.throws(() => domain.computeSchedule(NaN, 3), /nowMs/);
+  assert.throws(() => domain.computeSchedule(0, 0), /daysActive/);
+});
+
+test('addCalendarDays crosses month, year and leap-day boundaries', () => {
+  assert.equal(domain.addCalendarDays('2026-01-31', 1), '2026-02-01');
+  assert.equal(domain.addCalendarDays('2026-12-31', 1), '2027-01-01');
+  assert.equal(domain.addCalendarDays('2028-02-28', 1), '2028-02-29');
+  assert.equal(domain.addCalendarDays('2027-02-28', 1), '2027-03-01');
+  assert.equal(domain.addCalendarDays('2026-03-01', -1), '2026-02-28');
+  assert.throws(() => domain.addCalendarDays('2026-02-30', 1), /does not exist/);
+  assert.throws(() => domain.addCalendarDays('18-12-2026', 1), /yyyy-MM-dd/);
+  assert.throws(() => domain.addCalendarDays('2026-12-18', 0.5), /whole number/);
+});
+
+test('back-to-work date survives the spring-forward DST change', () => {
+  // Europe/Brussels jumps from 02:00 to 03:00 on Sunday 2026-03-29.
+  const timeZone = 'Europe/Brussels';
+  // Thursday 2026-03-26 00:30 local (UTC+1).
+  const nowMs = Date.UTC(2026, 2, 25, 23, 30, 0);
+  const { endMs } = domain.computeSchedule(nowMs, 3);
+  const lastAwayDate = localIsoDate(endMs, timeZone);
+  assert.equal(lastAwayDate, '2026-03-29');
+  assert.equal(domain.addCalendarDays(lastAwayDate, 1), '2026-03-30');
+
+  // Responder ends Saturday 23:30 local; the next calendar day is Sunday.
+  // Adding 24 hours of milliseconds would land on Monday 00:30 instead.
+  const saturdayLateMs = Date.UTC(2026, 2, 28, 22, 30, 0);
+  assert.equal(localIsoDate(saturdayLateMs + MS_PER_DAY, timeZone), '2026-03-30');
+  assert.equal(domain.addCalendarDays(localIsoDate(saturdayLateMs, timeZone), 1), '2026-03-29');
+});
+
+test('back-to-work date survives the fall-back DST change', () => {
+  // Europe/Brussels jumps from 03:00 back to 02:00 on Sunday 2026-10-25.
+  const timeZone = 'Europe/Brussels';
+  // Responder ends Sunday 2026-10-25 00:30 local (still UTC+2), the start of a 25-hour day.
+  const sundayEarlyMs = Date.UTC(2026, 9, 24, 22, 30, 0);
+  assert.equal(localIsoDate(sundayEarlyMs, timeZone), '2026-10-25');
+  // Adding 24 hours of milliseconds lands on Sunday 23:30 and repeats the day.
+  assert.equal(localIsoDate(sundayEarlyMs + MS_PER_DAY, timeZone), '2026-10-25');
+  assert.equal(domain.addCalendarDays(localIsoDate(sundayEarlyMs, timeZone), 1), '2026-10-26');
+});
+
+test('needsUpdate tolerates small drift but catches real changes', () => {
+  const schedule = { startMs: 0, endMs: Date.UTC(2026, 0, 18, 18, 0, 0) };
+  const tolerance = MS_PER_HOUR;
+  assert.equal(domain.needsUpdate({ enabled: true, endMs: schedule.endMs }, schedule, tolerance), false);
+  assert.equal(domain.needsUpdate({ enabled: true, endMs: schedule.endMs - 5 * 60 * 1000 }, schedule, tolerance), false);
+  assert.equal(domain.needsUpdate({ enabled: true, endMs: schedule.endMs - tolerance }, schedule, tolerance), false);
+  assert.equal(domain.needsUpdate({ enabled: true, endMs: schedule.endMs - tolerance - 1 }, schedule, tolerance), true);
+  assert.equal(domain.needsUpdate({ enabled: true, endMs: schedule.endMs + MS_PER_DAY }, schedule, tolerance), true);
+  assert.equal(domain.needsUpdate({ enabled: false, endMs: schedule.endMs }, schedule, tolerance), true);
+  assert.equal(domain.needsUpdate({ enabled: true, endMs: NaN }, schedule, tolerance), true);
+  assert.equal(domain.needsUpdate(null, schedule, tolerance), true);
+});

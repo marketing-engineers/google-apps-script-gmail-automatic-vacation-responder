@@ -1,0 +1,290 @@
+/**
+ * @file Domain.gs
+ * @description Pure vacation responder logic: configuration parsing, schedule
+ * math, template selection and HTML rendering.
+ *
+ * Nothing in this file touches Apps Script services (Gmail, PropertiesService,
+ * Session, Utilities, HtmlService) or the clock. Every input arrives as an
+ * argument, so the same code runs unchanged in Apps Script and under
+ * `node --test`.
+ */
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+/** Template file names (without `.html`) that may be selected via TEMPLATE_NAME. */
+const TEMPLATE_NAMES = Object.freeze(['gmail-response', 'gmail-response-compatible']);
+
+const DEFAULT_OUT_OF_OFFICE_MESSAGE = "I'm currently out of office with limited access to email.";
+
+/** Generic fallbacks used when a Script Property is missing or empty. */
+const CONFIG_DEFAULTS = Object.freeze({
+  DAYS_ACTIVE: '3.5',
+  RESPONSE_SUBJECT: "I'm currently out of office",
+  RESTRICT_TO_CONTACTS: 'true',
+  RESTRICT_TO_DOMAIN: 'false',
+  TEMPLATE_NAME: 'gmail-response',
+  COMPANY_LOGO_URL: '',
+  COMPANY_NAME: 'Your Company Name',
+  YOUR_NAME: 'Your Name',
+  PHONE_NUMBER: '',
+  WEBSITE_URL: '',
+  CUSTOM_MESSAGE: '',
+  LOGO_MAX_WIDTH: '200px',
+  LOGO_ALT_TEXT: 'Company Logo'
+});
+
+const MAX_DAYS_ACTIVE = 366;
+const MAX_LOGO_WIDTH_PX = 600;
+
+/**
+ * Returns the trimmed property value, or the default when it is missing or blank.
+ * @param {Object<string, *>} props
+ * @param {string} key
+ * @returns {string}
+ */
+function readSetting_(props, key) {
+  const raw = props[key];
+  if (raw === undefined || raw === null) {
+    return CONFIG_DEFAULTS[key];
+  }
+  const value = String(raw).trim();
+  return value === '' ? CONFIG_DEFAULTS[key] : value;
+}
+
+/**
+ * @param {string} key
+ * @param {string} value
+ * @returns {boolean}
+ */
+function parseBoolean_(key, value) {
+  const normalized = value.toLowerCase();
+  if (normalized === 'true') {
+    return true;
+  }
+  if (normalized === 'false') {
+    return false;
+  }
+  throw new Error(`${key} must be "true" or "false".`);
+}
+
+/**
+ * @param {string} key
+ * @param {string} value
+ * @returns {string} The URL, or an empty string when unset.
+ */
+function parseHttpsUrl_(key, value) {
+  if (value === '') {
+    return '';
+  }
+  if (!/^https:\/\/[^\s"'<>`]+$/i.test(value)) {
+    throw new Error(`${key} must be an https:// URL without spaces or quotes.`);
+  }
+  return value;
+}
+
+/**
+ * Picks an email template from the allowlist.
+ * @param {string} name Template file name without `.html`.
+ * @returns {string}
+ */
+function selectTemplate(name) {
+  if (TEMPLATE_NAMES.indexOf(name) === -1) {
+    throw new Error(`TEMPLATE_NAME must be one of: ${TEMPLATE_NAMES.join(', ')}.`);
+  }
+  return name;
+}
+
+/**
+ * Turns raw Script Properties into a validated configuration object.
+ * Missing or blank keys fall back to generic defaults; present but invalid
+ * values throw, so a typo never silently changes the email people receive.
+ * @param {Object<string, *>} props Plain key/value map, e.g. from
+ *   `PropertiesService.getScriptProperties().getProperties()`.
+ * @returns {Readonly<Object>}
+ */
+function parseConfig(props) {
+  const source = props || {};
+
+  const daysText = readSetting_(source, 'DAYS_ACTIVE');
+  const daysActive = Number(daysText);
+  if (!/^\d+(\.\d+)?$/.test(daysText) || !(daysActive > 0) || daysActive > MAX_DAYS_ACTIVE) {
+    throw new Error(`DAYS_ACTIVE must be a number above 0 and at most ${MAX_DAYS_ACTIVE}, using a dot for decimals.`);
+  }
+
+  const widthMatch = /^(\d+)(px)?$/i.exec(readSetting_(source, 'LOGO_MAX_WIDTH'));
+  const logoMaxWidthPx = widthMatch ? Number(widthMatch[1]) : NaN;
+  if (!(logoMaxWidthPx >= 1 && logoMaxWidthPx <= MAX_LOGO_WIDTH_PX)) {
+    throw new Error(`LOGO_MAX_WIDTH must be a pixel width from 1 to ${MAX_LOGO_WIDTH_PX}, for example "200px".`);
+  }
+
+  return Object.freeze({
+    daysActive: daysActive,
+    responseSubject: readSetting_(source, 'RESPONSE_SUBJECT'),
+    restrictToContacts: parseBoolean_('RESTRICT_TO_CONTACTS', readSetting_(source, 'RESTRICT_TO_CONTACTS')),
+    restrictToDomain: parseBoolean_('RESTRICT_TO_DOMAIN', readSetting_(source, 'RESTRICT_TO_DOMAIN')),
+    templateName: selectTemplate(readSetting_(source, 'TEMPLATE_NAME')),
+    companyLogoUrl: parseHttpsUrl_('COMPANY_LOGO_URL', readSetting_(source, 'COMPANY_LOGO_URL')),
+    companyName: readSetting_(source, 'COMPANY_NAME'),
+    yourName: readSetting_(source, 'YOUR_NAME'),
+    phoneNumber: readSetting_(source, 'PHONE_NUMBER'),
+    websiteUrl: parseHttpsUrl_('WEBSITE_URL', readSetting_(source, 'WEBSITE_URL')),
+    outOfOfficeMessage: readSetting_(source, 'CUSTOM_MESSAGE') || DEFAULT_OUT_OF_OFFICE_MESSAGE,
+    logoMaxWidthPx: logoMaxWidthPx,
+    logoAltText: readSetting_(source, 'LOGO_ALT_TEXT')
+  });
+}
+
+/**
+ * Works out when the responder starts and ends.
+ * @param {number} nowMs Current time in epoch milliseconds.
+ * @param {number} daysActive Duration in (possibly fractional) days.
+ * @returns {{startMs: number, endMs: number}}
+ */
+function computeSchedule(nowMs, daysActive) {
+  if (!Number.isFinite(nowMs)) {
+    throw new Error('nowMs must be a finite epoch millisecond value.');
+  }
+  if (!(daysActive > 0)) {
+    throw new Error('daysActive must be above 0.');
+  }
+  return Object.freeze({
+    startMs: nowMs,
+    endMs: nowMs + Math.round(daysActive * MS_PER_DAY)
+  });
+}
+
+/**
+ * Adds calendar days to a `yyyy-MM-dd` date. Works on the calendar date
+ * itself, so daylight saving changes can never skip or repeat a day.
+ * @param {string} isoDate Date in `yyyy-MM-dd` form.
+ * @param {number} days Whole number of days, may be negative.
+ * @returns {string} Date in `yyyy-MM-dd` form.
+ */
+function addCalendarDays(isoDate, days) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
+  if (!match || !Number.isInteger(days)) {
+    throw new Error('addCalendarDays expects a yyyy-MM-dd date and a whole number of days.');
+  }
+  const year = Number(match[1]);
+  const month = Number(match[2]) - 1;
+  const day = Number(match[3]);
+  const base = new Date(Date.UTC(year, month, day));
+  if (base.getUTCFullYear() !== year || base.getUTCMonth() !== month || base.getUTCDate() !== day) {
+    throw new Error('addCalendarDays received a date that does not exist.');
+  }
+  return new Date(base.getTime() + days * MS_PER_DAY).toISOString().slice(0, 10);
+}
+
+/**
+ * Decides whether Gmail's current vacation settings must be rewritten.
+ * Replaces an exact millisecond comparison that never matched, which made
+ * every trigger run push the end date forward.
+ * @param {{enabled: boolean, endMs: number}} current Settings read from Gmail.
+ * @param {{endMs: number}} schedule Freshly computed schedule.
+ * @param {number} toleranceMs Largest end-time difference treated as "same".
+ * @returns {boolean}
+ */
+function needsUpdate(current, schedule, toleranceMs) {
+  if (!current || !current.enabled || !Number.isFinite(current.endMs)) {
+    return true;
+  }
+  return Math.abs(current.endMs - schedule.endMs) > toleranceMs;
+}
+
+/**
+ * Builds the placeholder values for both email templates.
+ * @param {Readonly<Object>} config Output of parseConfig.
+ * @param {string} backToWorkDate Display-ready date string.
+ * @returns {Object<string, string>}
+ */
+function buildTemplateVariables(config, backToWorkDate) {
+  return {
+    backToWorkDate: backToWorkDate,
+    companyLogoUrl: config.companyLogoUrl,
+    companyName: config.companyName,
+    yourName: config.yourName,
+    phoneNumber: config.phoneNumber,
+    websiteUrl: config.websiteUrl,
+    logoMaxWidth: String(config.logoMaxWidthPx),
+    logoAltText: config.logoAltText,
+    outOfOfficeMessage: config.outOfOfficeMessage
+  };
+}
+
+/**
+ * Escapes text for safe use in HTML element content and quoted attributes.
+ * @param {string} value
+ * @returns {string}
+ */
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
+ * Renders an email template.
+ *
+ * - `{{#key}}...{{/key}}` keeps its content only when `key` is non-empty.
+ * - `{{key}}` is replaced with the HTML-escaped value.
+ *
+ * Values are inserted through a replacer function, so `$` sequences in
+ * values are never treated as replacement patterns. Any placeholder without
+ * a matching variable throws, which keeps both templates in sync with the code.
+ * @param {string} html
+ * @param {Object<string, string>} variables
+ * @returns {string}
+ */
+function renderTemplate(html, variables) {
+  const has = function (key) {
+    return Object.prototype.hasOwnProperty.call(variables, key);
+  };
+  const requireKey = function (key) {
+    if (!has(key)) {
+      throw new Error(`Template placeholder {{${key}}} has no value.`);
+    }
+    return variables[key] === undefined || variables[key] === null ? '' : String(variables[key]);
+  };
+
+  const sectionPattern = /\{\{#(\w+)\}\}([\s\S]*?)\{\{\/\1\}\}/g;
+  let output = html;
+  let previous;
+  do {
+    previous = output;
+    output = output.replace(sectionPattern, function (match, key, body) {
+      return requireKey(key) === '' ? '' : body;
+    });
+  } while (output !== previous);
+
+  const leftovers = output.match(/\{\{[^}]*\}\}/g) || [];
+  for (let i = 0; i < leftovers.length; i++) {
+    if (!/^\{\{\w+\}\}$/.test(leftovers[i])) {
+      throw new Error(`Template contains an unbalanced or malformed placeholder: ${leftovers[i]}`);
+    }
+  }
+
+  // Single pass: inserted values are never scanned for placeholders again.
+  return output.replace(/\{\{(\w+)\}\}/g, function (match, key) {
+    return escapeHtml(requireKey(key));
+  });
+}
+
+// Node.js test hook. Apps Script has no `module`, so it skips this block.
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    TEMPLATE_NAMES: TEMPLATE_NAMES,
+    CONFIG_DEFAULTS: CONFIG_DEFAULTS,
+    DEFAULT_OUT_OF_OFFICE_MESSAGE: DEFAULT_OUT_OF_OFFICE_MESSAGE,
+    parseConfig: parseConfig,
+    selectTemplate: selectTemplate,
+    computeSchedule: computeSchedule,
+    addCalendarDays: addCalendarDays,
+    needsUpdate: needsUpdate,
+    buildTemplateVariables: buildTemplateVariables,
+    escapeHtml: escapeHtml,
+    renderTemplate: renderTemplate
+  };
+}

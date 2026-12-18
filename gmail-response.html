@@ -10,16 +10,18 @@
     <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="width: 100%; max-width: 600px; margin: 0 auto; background-color: #f8f8ff;">
         <tr>
             <td style="padding: 40px 30px 30px 30px;">
-                <!-- Logo Section -->
-                <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="width: 100%; margin-bottom: 25px; {{logoDisplay}}">
+                <!-- Logo Section (only rendered when COMPANY_LOGO_URL is set) -->
+                {{#companyLogoUrl}}
+                <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="width: 100%; margin-bottom: 25px;">
                     <tr>
                         <td style="text-align: center;">
-                            <a href="{{websiteUrl}}" style="text-decoration: none; display: inline-block;">
-                                <img src="{{companyLogoUrl}}" alt="{{logoAltText}}" style="max-width: {{logoMaxWidth}}; height: auto; display: block; margin: 0 auto;" />
-                            </a>
+                            {{#websiteUrl}}<a href="{{websiteUrl}}" style="text-decoration: none; display: inline-block;">{{/websiteUrl}}
+                                <img src="{{companyLogoUrl}}" alt="{{logoAltText}}" style="max-width: {{logoMaxWidth}}px; height: auto; display: block; margin: 0 auto;" />
+                            {{#websiteUrl}}</a>{{/websiteUrl}}
                         </td>
                     </tr>
                 </table>
+                {{/companyLogoUrl}}
                 
                 <!-- Main Content -->
                 <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="width: 100%;">
@@ -54,15 +56,17 @@
                                 </div>
                             </div>
                             
-                            <!-- Disclaimer Section -->
-                            <div style="background-color: #303030; color: #f8f8ff; padding: 20px; margin-bottom: 0; border: 3px solid #303030; {{contactDisplay}}">
+                            <!-- Disclaimer Section (only rendered when PHONE_NUMBER is set) -->
+                            {{#phoneNumber}}
+                            <div style="background-color: #303030; color: #f8f8ff; padding: 20px; margin-bottom: 0; border: 3px solid #303030;">
                                 <p style="margin: 0 0 10px 0; font-size: 14px; font-weight: 600; text-align: center;">
                                     FOR URGENT MATTERS ONLY
                                 </p>
-                                <p style="margin: 0; font-size: 12px; font-weight: 400; text-align: center; line-height: 1.4; {{phoneDisplay}}">
+                                <p style="margin: 0; font-size: 12px; font-weight: 400; text-align: center; line-height: 1.4;">
                                     Phone: {{phoneNumber}}
                                 </p>
                             </div>
+                            {{/phoneNumber}}
                         </td>
                     </tr>
                 </table>
