@@ -72,11 +72,11 @@ This project can be developed locally using `clasp`, the command-line tool for G
 #### Setup
 1.  Clone this repository:
     ```bash
-    git clone https://github.com/t-ben/gmail-out-of-office-gas.git
+    git clone https://github.com/marketing-engineers/google-apps-script-gmail-automatic-vacation-responder.git
     ```
 2.  Navigate to the project directory:
     ```bash
-    cd gmail-out-of-office-gas
+    cd google-apps-script-gmail-automatic-vacation-responder
     ```
 3.  Initialize a `package.json` file:
     ```bash
@@ -161,7 +161,6 @@ const CONFIG = {
   
   // --- CONTACT INFORMATION (optional) ---
   PHONE_NUMBER: "+1 (555) 123-4567",
-  EMAIL_ADDRESS: "your.email@company.com",
   WEBSITE_URL: "https://your-website.com",
   
   // --- TEMPLATE CUSTOMIZATION ---
@@ -247,12 +246,11 @@ Monday       ←─── Return Date Shown in Email
 
 **Corporate Setup:**
 ```javascript
-COMPANY_LOGO_URL: "https://company.com/logo.png",
-COMPANY_NAME: "Marketing Engineers B.V.",
-YOUR_NAME: "Jan van Unnik",
-PHONE_NUMBER: "+31 6 12345678",
-EMAIL_ADDRESS: "jan@marketingengineers.nl",
-WEBSITE_URL: "https://marketingengineers.nl"
+COMPANY_LOGO_URL: "https://example.com/logo.png",
+COMPANY_NAME: "Example Corp",
+YOUR_NAME: "Jane Doe",
+PHONE_NUMBER: "+1 555 010 0199",
+WEBSITE_URL: "https://example.com"
 ```
 
 **Minimal Setup (No Contact Info):**
@@ -261,7 +259,6 @@ COMPANY_LOGO_URL: "https://company.com/logo.png",
 COMPANY_NAME: "Your Company",
 YOUR_NAME: "Your Name",
 PHONE_NUMBER: "", // Hidden
-EMAIL_ADDRESS: "", // Hidden
 WEBSITE_URL: "" // Hidden
 ```
 
