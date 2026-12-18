@@ -73,10 +73,11 @@
 
                                         {{#urgentEmail}}<p style="margin: 0; padding: 0 0 20px 0; font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 22px; font-weight: normal; color: #303030; text-align: left;">For urgent matters, please email <a href="mailto:{{urgentEmail}}" style="color: #303030; text-decoration: none; border-bottom: 2px solid #e9b44c;">{{urgentEmail}}</a>.</p>{{/urgentEmail}}
 
-                                        <!-- Signature: closing line, then name, company and website as one tight block -->
+                                        <!-- Signature: closing line, then name, company, phone and website as one tight block -->
                                         <p style="margin: 0; padding: 0 0 8px 0; font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 22px; font-weight: normal; color: #303030; text-align: left;">Best regards,</p>
                                         <p style="margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 22px; font-weight: bold; color: #303030; text-align: left;">{{yourName}}</p>
                                         <p style="margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 22px; font-weight: normal; color: #303030; text-align: left;">{{companyName}}</p>
+                                        {{#phoneNumber}}<p style="margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 22px; font-weight: normal; color: #303030; text-align: left;">{{phoneNumber}}</p>{{/phoneNumber}}
                                         {{#websiteUrl}}<p style="margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 22px; font-weight: normal; text-align: left;"><a href="{{websiteUrl}}" style="color: #303030; text-decoration: none; border-bottom: 2px solid #e9b44c;">{{websiteLabel}}</a></p>{{/websiteUrl}}
                                     </td>
                                     <!-- Hard 8px offset shadow, built from table cells because Outlook and Gmail drop box-shadow -->

@@ -19,6 +19,7 @@ const FULL_PROPS = Object.freeze({
   COMPANY_LOGO_URL: 'https://example.com/assets/logo.png',
   COMPANY_NAME: 'Example Corp',
   YOUR_NAME: 'Jane Doe',
+  PHONE_NUMBER: '+1 555 010 0199',
   URGENT_EMAIL: 'urgent@example.com',
   WEBSITE_URL: 'https://example.com',
   CUSTOM_MESSAGE: 'I am at a conference.',
@@ -43,11 +44,13 @@ for (const templateName of domain.TEMPLATE_NAMES) {
     assert.match(output, /<a [^>]*href="https:\/\/example\.com"[^>]*>example\.com<\/a>/);
     assert.match(output, /For urgent matters, please email <a [^>]*href="mailto:urgent@example\.com"[^>]*>urgent@example\.com<\/a>\./);
     assert.doesNotMatch(output, />Urgent</, 'no attention-grabbing urgent badge');
+    assert.match(output, />Example &amp; Co<\/p>\s*<p [^>]*>\+1 555 010 0199<\/p>/, 'phone number sits in the signature, under the company');
+    assert.doesNotMatch(output, /tel:|call me/i, 'phone number is not a call to action');
     assert.match(output, /Example &amp; Co/);
     assert.match(output, /I am at a conference\./);
   });
 
-  test(`${templateName}.html hides unset logo, link and urgent contact sections`, () => {
+  test(`${templateName}.html hides unset logo, link, phone and urgent contact sections`, () => {
     const config = domain.parseConfig({});
     const output = domain.renderTemplate(readTemplate(templateName),
       domain.buildTemplateVariables(config, 'Monday, January 19'));
@@ -57,6 +60,7 @@ for (const templateName of domain.TEMPLATE_NAMES) {
     assert.doesNotMatch(output, /href="#"/);
     assert.doesNotMatch(output, /For urgent matters/);
     assert.doesNotMatch(output, /mailto:/);
+    assert.doesNotMatch(output, /\+1 555/);
     assert.doesNotMatch(output, /display: none/);
     assert.match(output, new RegExp(domain.DEFAULT_OUT_OF_OFFICE_MESSAGE.replace("'", '&#39;')));
   });

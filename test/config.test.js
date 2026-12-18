@@ -15,6 +15,7 @@ const FULL_PROPS = Object.freeze({
   COMPANY_LOGO_URL: 'https://example.com/assets/logo.png',
   COMPANY_NAME: 'Example Corp',
   YOUR_NAME: 'Jane Doe',
+  PHONE_NUMBER: '+1 555 010 0199',
   URGENT_EMAIL: 'urgent@example.com',
   WEBSITE_URL: 'https://example.com',
   CUSTOM_MESSAGE: 'I am at a conference.',
@@ -35,6 +36,7 @@ test('parseConfig falls back to generic defaults for missing or blank keys', () 
       companyLogoUrl: '',
       companyName: 'Your Company Name',
       yourName: 'Your Name',
+      phoneNumber: '',
       urgentEmail: '',
       websiteUrl: '',
       outOfOfficeMessage: domain.DEFAULT_OUT_OF_OFFICE_MESSAGE,
@@ -56,6 +58,7 @@ test('parseConfig reads and trims every supported Script Property', () => {
   assert.equal(config.companyLogoUrl, 'https://example.com/assets/logo.png');
   assert.equal(config.companyName, 'Example Corp');
   assert.equal(config.yourName, 'Jane Doe');
+  assert.equal(config.phoneNumber, '+1 555 010 0199');
   assert.equal(config.urgentEmail, 'urgent@example.com');
   assert.equal(config.websiteUrl, 'https://example.com');
   assert.equal(config.outOfOfficeMessage, 'I am at a conference.');
