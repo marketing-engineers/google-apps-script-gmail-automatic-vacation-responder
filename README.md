@@ -82,7 +82,7 @@ Runs the `node --test` suites in `test/`; no Google account needed.
 - Errors are logged and rethrown, so failed trigger runs produce Google's failure notification.
 
 ## Configuration
-Apps Script editor → **Project Settings** → **Script Properties**. All keys are optional: missing or empty keys use the default; invalid values (e.g. `DAYS_ACTIVE=3,5`, an `http://` URL) abort the run with an error naming the key. All values are HTML-escaped. `.env.example` section 2 lists the same keys.
+Apps Script editor → **Project Settings** → **Script Properties**. `COMPANY_NAME` is required; all other keys are optional and use the default when missing or empty. A missing `COMPANY_NAME` or an invalid value (e.g. `DAYS_ACTIVE=3,5`, an `http://` URL) aborts the run with an error naming the key. All values are HTML-escaped. `.env.example` section 2 lists the same keys.
 
 | Key | Default | Accepted values |
 |-----|---------|-----------------|
@@ -92,14 +92,14 @@ Apps Script editor → **Project Settings** → **Script Properties**. All keys 
 | `RESTRICT_TO_DOMAIN` | `false` | `true`/`false`: reply only within the Workspace domain. |
 | `TEMPLATE_NAME` | `gmail-response` | `gmail-response` or `gmail-response-compatible`. See [Templates](#templates). |
 | `COMPANY_LOGO_URL` | empty | `https://` URL (PNG/JPG). Empty: no logo. |
-| `COMPANY_NAME` | `Your Company Name` | Any text. |
+| `COMPANY_NAME` | required | Any text. Logo alt text unless `LOGO_ALT_TEXT` is set; not shown in the signature. |
 | `YOUR_NAME` | `Your Name` | Any text. |
-| `PHONE_NUMBER` | empty | Any text, shown as a plain line in the signature under the company name (no call to action). Empty: no phone line. |
+| `PHONE_NUMBER` | empty | Digits, spaces and `+ ( ) . -`, 3 to 15 digits. Shown under your name in the signature as a `tel:` link without call to action. Empty: no phone line. |
 | `URGENT_EMAIL` | empty | Plain email address (e.g. a colleague or shared inbox) shown as "For urgent matters, please email ...". Empty: no urgent-contact line. |
 | `WEBSITE_URL` | empty | `https://` URL the logo links to. No effect without `COMPANY_LOGO_URL`. Empty: logo without link. |
 | `CUSTOM_MESSAGE` | `I'm currently out of office with limited access to email.` | Any text. |
 | `LOGO_MAX_WIDTH` | `200px` | `1`–`600`, optional `px` suffix. |
-| `LOGO_ALT_TEXT` | `Company Logo` | Any text; shown when images are blocked. |
+| `LOGO_ALT_TEXT` | `COMPANY_NAME` | Any text; shown when images are blocked. |
 | `FONT_STYLESHEET_URL` | empty | `https://` URL of a stylesheet with `@font-face` rules for Poppins 300/400/700, e.g. self-hosted on your website. Font files need an `Access-Control-Allow-Origin` header. Branded template only. Empty: Arial, no web-font request. |
 
 **Upgrading from a version with a `CONFIG` object in `Code.gs`:** copy those values into Script Properties before replacing the code, or the next run sends the defaults (e.g. `Your Name`).
@@ -136,7 +136,7 @@ PHONE_NUMBER     = +1 555 010 0199
 URGENT_EMAIL     = urgent@example.com
 WEBSITE_URL      = https://example.com
 ```
-Unset keys keep their defaults; unset `COMPANY_LOGO_URL` and `URGENT_EMAIL` remove the logo and the urgent-contact line from the email.
+Unset optional keys keep their defaults; unset `COMPANY_LOGO_URL` and `URGENT_EMAIL` remove the logo and the urgent-contact line from the email.
 
 ### Templates
 Selected with `TEMPLATE_NAME`:
@@ -146,7 +146,7 @@ Selected with `TEMPLATE_NAME`:
 Placeholders are `{{name}}`; `{{#name}}...{{/name}}` is rendered only when `name` is non-empty, so unset sections are absent from the HTML rather than hidden with CSS (which Outlook ignores). Both templates must use the same placeholders, except `fontStylesheetUrl` (branded only); `npm test` enforces this.
 
 Design: the Marketing Engineers company design system, adapted to what email clients render.
-- Square blocks on `#f8f8ff` with a 3px `#303030` border and an 8px hard offset shadow, joined by a 20px × 3px connector that starts at the title block's border and runs over its shadow: title block and message block (message, return date, optional urgent-contact line, signature). The signature is body size: closing line, then name (bold), company and optional phone number as one block, no divider. The website is reachable through the logo link only.
+- Square blocks on `#f8f8ff` with a 3px `#303030` border and an 8px hard offset shadow, joined by a 20px × 3px connector that starts at the title block's border and runs over its shadow: title block and message block (message, return date, optional urgent-contact line, signature). The signature is body size: closing line, then name (bold) and optional phone number as one block, no divider. The website is reachable through the logo link only.
 - Shadow drawn as solid `#c2c2c6` (the 45% gray on the page) in table cells; Gmail and Outlook drop `box-shadow` and alpha.
 - Body 14px Poppins Light (Arial in the compatible template), small bold headings, sentence case, left-aligned.
 - `#e9b44c` only as the underline of the urgent-contact link.
@@ -180,6 +180,7 @@ The script is split into a thin **adapter** that talks to Google and a **pure co
 | `addCalendarDays(isoDate, days)` | Calendar-day math on `yyyy-MM-dd`, immune to daylight saving changes. |
 | `formatBackToWorkDate(startDate, backToWorkDate)` | Writes the return date in words; names the weekday only up to 7 days after the start date. |
 | `needsUpdate(current, schedule, toleranceMs)` | Decides whether Gmail's responder must be rewritten. |
+| `phoneHref(phoneNumber)` | `tel:` link target: leading `+` and digits only. |
 | `buildTemplateVariables(config, backToWorkDate)` | Maps config to template placeholders. |
 | `renderTemplate(html, variables)` | Keeps or drops `{{#key}}` blocks, HTML-escapes values, rejects unknown placeholders. |
 

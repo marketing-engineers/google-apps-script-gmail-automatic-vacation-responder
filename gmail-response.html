@@ -91,11 +91,10 @@
 
                                         {{#urgentEmail}}<p class="me-text" style="margin: 0; padding: 0 0 20px 0; font-family: 'Poppins', Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.6; font-weight: 300; color: #303030; text-align: left;">For urgent matters, please email <a class="me-link" href="mailto:{{urgentEmail}}" style="color: #303030; font-weight: 400; text-decoration: none; border-bottom: 2px solid #e9b44c;">{{urgentEmail}}</a>.</p>{{/urgentEmail}}
 
-                                        <!-- Signature: closing line, then name, company and phone as one tight block -->
+                                        <!-- Signature: closing line, then name and phone as one tight block -->
                                         <p class="me-text" style="margin: 0; padding: 0 0 8px 0; font-family: 'Poppins', Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.6; font-weight: 300; color: #303030; text-align: left;">Best regards,</p>
                                         <p class="me-text" style="margin: 0; font-family: 'Poppins', Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.6; font-weight: 700; color: #303030; text-align: left;">{{yourName}}</p>
-                                        <p class="me-text" style="margin: 0; font-family: 'Poppins', Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.6; font-weight: 300; color: #303030; text-align: left;">{{companyName}}</p>
-                                        {{#phoneNumber}}<p class="me-text" style="margin: 0; font-family: 'Poppins', Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.6; font-weight: 300; color: #303030; text-align: left;">{{phoneNumber}}</p>{{/phoneNumber}}
+                                        {{#phoneNumber}}<p class="me-text" style="margin: 0; font-family: 'Poppins', Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.6; font-weight: 300; color: #303030; text-align: left;"><a class="me-link" href="{{phoneHref}}" style="color: #303030; text-decoration: none;">{{phoneNumber}}</a></p>{{/phoneNumber}}
                                     </td>
                                     <!-- Hard 8px offset shadow, built from table cells because many clients drop box-shadow -->
                                     <td class="me-shadow" width="8" valign="top" style="width: 8px; background-color: #c2c2c6;">
