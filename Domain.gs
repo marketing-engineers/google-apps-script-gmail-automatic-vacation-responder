@@ -137,7 +137,7 @@ function parsePhoneNumber_(key, value) {
   }
   const digits = value.replace(/\D/g, '');
   if (!/^\+?[0-9 ().-]+$/.test(value) || digits.length < 3 || digits.length > 15) {
-    throw new Error(`${key} must be a phone number of digits, spaces and + ( ) . - only, for example "+1 555 010 0199".`);
+    throw new Error(`${key} must be a phone number with 3 to 15 digits, using only digits, spaces and + ( ) . -, for example "+1 555 010 0199".`);
   }
   return value;
 }
