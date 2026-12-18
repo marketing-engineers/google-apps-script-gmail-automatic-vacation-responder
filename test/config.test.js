@@ -24,8 +24,8 @@ const FULL_PROPS = Object.freeze({
   FONT_STYLESHEET_URL: 'https://example.com/fonts/email-fonts.css'
 });
 
-test('parseConfig falls back to generic defaults for missing or blank keys', () => {
-  for (const props of [undefined, {}, { DAYS_ACTIVE: '  ', COMPANY_NAME: '' }]) {
+test('parseConfig falls back to generic defaults for missing or blank optional keys', () => {
+  for (const props of [{ COMPANY_NAME: 'Example Corp' }, { COMPANY_NAME: ' Example Corp ', DAYS_ACTIVE: '  ', YOUR_NAME: '' }]) {
     const config = domain.parseConfig(props);
     assert.deepEqual({ ...config }, {
       daysActive: 3.5,
@@ -34,14 +34,14 @@ test('parseConfig falls back to generic defaults for missing or blank keys', () 
       restrictToDomain: false,
       templateName: 'gmail-response',
       companyLogoUrl: '',
-      companyName: 'Your Company Name',
+      companyName: 'Example Corp',
       yourName: 'Your Name',
       phoneNumber: '',
       urgentEmail: '',
       websiteUrl: '',
       outOfOfficeMessage: domain.DEFAULT_OUT_OF_OFFICE_MESSAGE,
       logoMaxWidthPx: 200,
-      logoAltText: 'Your Company Name',
+      logoAltText: 'Example Corp',
       fontStylesheetUrl: ''
     });
     assert.ok(Object.isFrozen(config));
@@ -67,13 +67,19 @@ test('parseConfig reads and trims every supported Script Property', () => {
   assert.equal(config.logoAltText, 'Example Corp logo');
 });
 
+test('parseConfig requires COMPANY_NAME', () => {
+  for (const props of [undefined, {}, { COMPANY_NAME: '' }, { COMPANY_NAME: '   ' }, { COMPANY_NAME: null }]) {
+    assert.throws(() => domain.parseConfig(props), /COMPANY_NAME is required/, JSON.stringify(props));
+  }
+});
+
 test('parseConfig uses the company name as logo alt text unless LOGO_ALT_TEXT is set', () => {
   assert.equal(domain.parseConfig({ COMPANY_NAME: 'Example Corp' }).logoAltText, 'Example Corp');
   assert.equal(domain.parseConfig({ COMPANY_NAME: 'Example Corp', LOGO_ALT_TEXT: 'Example logo' }).logoAltText, 'Example logo');
 });
 
 test('parseConfig accepts a unitless logo width and fractional days', () => {
-  const config = domain.parseConfig({ LOGO_MAX_WIDTH: '120', DAYS_ACTIVE: '0.5' });
+  const config = domain.parseConfig({ COMPANY_NAME: 'Example Corp', LOGO_MAX_WIDTH: '120', DAYS_ACTIVE: '0.5' });
   assert.equal(config.logoMaxWidthPx, 120);
   assert.equal(config.daysActive, 0.5);
 });
@@ -107,7 +113,7 @@ test('parseConfig rejects invalid values instead of guessing', () => {
     [{ LOGO_MAX_WIDTH: '200px; background: red' }, /LOGO_MAX_WIDTH/]
   ];
   for (const [props, message] of cases) {
-    assert.throws(() => domain.parseConfig(props), message, JSON.stringify(props));
+    assert.throws(() => domain.parseConfig({ COMPANY_NAME: 'Example Corp', ...props }), message, JSON.stringify(props));
   }
 });
 

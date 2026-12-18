@@ -53,7 +53,7 @@ for (const templateName of domain.TEMPLATE_NAMES) {
   });
 
   test(`${templateName}.html hides unset logo, link, phone and urgent contact sections`, () => {
-    const config = domain.parseConfig({});
+    const config = domain.parseConfig({ COMPANY_NAME: 'Example Corp' });
     const output = domain.renderTemplate(readTemplate(templateName),
       domain.buildTemplateVariables(config, 'Monday, January 19'));
     assert.doesNotMatch(output, /\{\{|\}\}/);
@@ -68,12 +68,12 @@ for (const templateName of domain.TEMPLATE_NAMES) {
   });
 
   test(`${templateName}.html shows the logo without a link when WEBSITE_URL is unset`, () => {
-    const config = domain.parseConfig({ COMPANY_LOGO_URL: 'https://example.com/logo.png' });
+    const config = domain.parseConfig({ COMPANY_NAME: 'Example Corp', COMPANY_LOGO_URL: 'https://example.com/logo.png' });
     const output = domain.renderTemplate(readTemplate(templateName),
       domain.buildTemplateVariables(config, 'Monday, January 19'));
     assert.match(output, /<img [^>]*src="https:\/\/example\.com\/logo\.png"/);
     assert.doesNotMatch(output, /<a /);
-    assert.match(output, /alt="Your Company Name"/, 'alt text falls back to the company name');
+    assert.match(output, /alt="Example Corp"/, 'alt text falls back to the company name');
   });
 
   test(`${templateName}.html uses the company design palette and square blocks`, () => {
@@ -153,7 +153,7 @@ test('branded template only adds dark mode and small-screen rules on top of inli
 });
 
 test('compatible template sizes the logo for Outlook from LOGO_MAX_WIDTH', () => {
-  const config = domain.parseConfig({ COMPANY_LOGO_URL: 'https://example.com/logo.png', LOGO_MAX_WIDTH: '120px' });
+  const config = domain.parseConfig({ COMPANY_NAME: 'Example Corp', COMPANY_LOGO_URL: 'https://example.com/logo.png', LOGO_MAX_WIDTH: '120px' });
   const output = domain.renderTemplate(readTemplate('gmail-response-compatible'),
     domain.buildTemplateVariables(config, 'Monday, January 19'));
   assert.match(output, /<img [^>]*width="120"/);
@@ -172,7 +172,7 @@ test('both templates use the same placeholders', () => {
 
 test('branded template loads web fonts only from FONT_STYLESHEET_URL', () => {
   const render = (props) => domain.renderTemplate(readTemplate('gmail-response'),
-    domain.buildTemplateVariables(domain.parseConfig(props), 'Monday, January 19'));
+    domain.buildTemplateVariables(domain.parseConfig({ COMPANY_NAME: 'Example Corp', ...props }), 'Monday, January 19'));
   assert.match(render(FULL_PROPS), /<link href="https:\/\/example\.com\/fonts\/email-fonts\.css" rel="stylesheet">/);
   const withoutFonts = render({});
   assert.doesNotMatch(withoutFonts, /<link/);

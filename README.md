@@ -82,7 +82,7 @@ Runs the `node --test` suites in `test/`; no Google account needed.
 - Errors are logged and rethrown, so failed trigger runs produce Google's failure notification.
 
 ## Configuration
-Apps Script editor → **Project Settings** → **Script Properties**. All keys are optional: missing or empty keys use the default; invalid values (e.g. `DAYS_ACTIVE=3,5`, an `http://` URL) abort the run with an error naming the key. All values are HTML-escaped. `.env.example` section 2 lists the same keys.
+Apps Script editor → **Project Settings** → **Script Properties**. `COMPANY_NAME` is required; all other keys are optional and use the default when missing or empty. A missing `COMPANY_NAME` or an invalid value (e.g. `DAYS_ACTIVE=3,5`, an `http://` URL) aborts the run with an error naming the key. All values are HTML-escaped. `.env.example` section 2 lists the same keys.
 
 | Key | Default | Accepted values |
 |-----|---------|-----------------|
@@ -92,7 +92,7 @@ Apps Script editor → **Project Settings** → **Script Properties**. All keys 
 | `RESTRICT_TO_DOMAIN` | `false` | `true`/`false`: reply only within the Workspace domain. |
 | `TEMPLATE_NAME` | `gmail-response` | `gmail-response` or `gmail-response-compatible`. See [Templates](#templates). |
 | `COMPANY_LOGO_URL` | empty | `https://` URL (PNG/JPG). Empty: no logo. |
-| `COMPANY_NAME` | `Your Company Name` | Any text. Logo alt text unless `LOGO_ALT_TEXT` is set; not shown in the signature. |
+| `COMPANY_NAME` | required | Any text. Logo alt text unless `LOGO_ALT_TEXT` is set; not shown in the signature. |
 | `YOUR_NAME` | `Your Name` | Any text. |
 | `PHONE_NUMBER` | empty | Any text, shown as a plain line in the signature under your name (no call to action). Empty: no phone line. |
 | `URGENT_EMAIL` | empty | Plain email address (e.g. a colleague or shared inbox) shown as "For urgent matters, please email ...". Empty: no urgent-contact line. |
@@ -136,7 +136,7 @@ PHONE_NUMBER     = +1 555 010 0199
 URGENT_EMAIL     = urgent@example.com
 WEBSITE_URL      = https://example.com
 ```
-Unset keys keep their defaults; unset `COMPANY_LOGO_URL` and `URGENT_EMAIL` remove the logo and the urgent-contact line from the email.
+Unset optional keys keep their defaults; unset `COMPANY_LOGO_URL` and `URGENT_EMAIL` remove the logo and the urgent-contact line from the email.
 
 ### Templates
 Selected with `TEMPLATE_NAME`:

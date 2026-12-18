@@ -24,7 +24,6 @@ const CONFIG_DEFAULTS = Object.freeze({
   RESTRICT_TO_DOMAIN: 'false',
   TEMPLATE_NAME: 'gmail-response',
   COMPANY_LOGO_URL: '',
-  COMPANY_NAME: 'Your Company Name',
   YOUR_NAME: 'Your Name',
   PHONE_NUMBER: '',
   URGENT_EMAIL: '',
@@ -64,6 +63,21 @@ function readSetting_(props, key) {
   }
   const value = String(raw).trim();
   return value === '' ? CONFIG_DEFAULTS[key] : value;
+}
+
+/**
+ * Returns the trimmed property value, or throws when it is missing or blank.
+ * @param {Object<string, *>} props
+ * @param {string} key
+ * @returns {string}
+ */
+function requireSetting_(props, key) {
+  const raw = props[key];
+  const value = raw === undefined || raw === null ? '' : String(raw).trim();
+  if (value === '') {
+    throw new Error(`${key} is required; set it in Script Properties.`);
+  }
+  return value;
 }
 
 /**
@@ -126,7 +140,7 @@ function selectTemplate(name) {
 
 /**
  * Turns raw Script Properties into a validated configuration object.
- * Missing or blank keys fall back to generic defaults; present but invalid
+ * COMPANY_NAME is required. Other missing or blank keys fall back to generic defaults; present but invalid
  * values throw, so a typo never silently changes the email people receive.
  * @param {Object<string, *>} props Plain key/value map, e.g. from
  *   `PropertiesService.getScriptProperties().getProperties()`.
@@ -135,6 +149,7 @@ function selectTemplate(name) {
 function parseConfig(props) {
   const source = props || {};
 
+  const companyName = requireSetting_(source, 'COMPANY_NAME');
   const daysText = readSetting_(source, 'DAYS_ACTIVE');
   const daysActive = Number(daysText);
   if (!/^\d+(\.\d+)?$/.test(daysText) || !(daysActive > 0) || daysActive > MAX_DAYS_ACTIVE) {
@@ -154,14 +169,14 @@ function parseConfig(props) {
     restrictToDomain: parseBoolean_('RESTRICT_TO_DOMAIN', readSetting_(source, 'RESTRICT_TO_DOMAIN')),
     templateName: selectTemplate(readSetting_(source, 'TEMPLATE_NAME')),
     companyLogoUrl: parseHttpsUrl_('COMPANY_LOGO_URL', readSetting_(source, 'COMPANY_LOGO_URL')),
-    companyName: readSetting_(source, 'COMPANY_NAME'),
+    companyName: companyName,
     yourName: readSetting_(source, 'YOUR_NAME'),
     phoneNumber: readSetting_(source, 'PHONE_NUMBER'),
     urgentEmail: parseEmailAddress_('URGENT_EMAIL', readSetting_(source, 'URGENT_EMAIL')),
     websiteUrl: parseHttpsUrl_('WEBSITE_URL', readSetting_(source, 'WEBSITE_URL')),
     outOfOfficeMessage: readSetting_(source, 'CUSTOM_MESSAGE') || DEFAULT_OUT_OF_OFFICE_MESSAGE,
     logoMaxWidthPx: logoMaxWidthPx,
-    logoAltText: readSetting_(source, 'LOGO_ALT_TEXT') || readSetting_(source, 'COMPANY_NAME'),
+    logoAltText: readSetting_(source, 'LOGO_ALT_TEXT') || companyName,
     fontStylesheetUrl: parseHttpsUrl_('FONT_STYLESHEET_URL', readSetting_(source, 'FONT_STYLESHEET_URL'))
   });
 }

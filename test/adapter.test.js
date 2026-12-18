@@ -24,7 +24,7 @@ function loadScript({ props = {}, vacation = { enableAutoReply: false }, nowMs, 
     Intl: Intl,
     Logger: { log: (message) => logs.push(String(message)) },
     PropertiesService: {
-      getScriptProperties: () => ({ getProperties: () => ({ ...props }) })
+      getScriptProperties: () => ({ getProperties: () => ({ COMPANY_NAME: 'Example Corp', ...props }) })
     },
     Session: { getScriptTimeZone: () => timeZone },
     Utilities: {
@@ -156,6 +156,12 @@ test('turnOnVacationResponder logs and rethrows invalid configuration', () => {
   assert.throws(() => sandbox.turnOnVacationResponder(), /DAYS_ACTIVE/);
   assert.equal(updates.length, 0);
   assert.match(logs.join('\n'), /Error turning on vacation responder: .*DAYS_ACTIVE/);
+});
+
+test('turnOnVacationResponder fails without COMPANY_NAME', () => {
+  const { sandbox, updates } = loadScript({ nowMs: 0, props: { COMPANY_NAME: '' } });
+  assert.throws(() => sandbox.turnOnVacationResponder(), /COMPANY_NAME is required/);
+  assert.equal(updates.length, 0);
 });
 
 test('turnOffVacationResponder disables the auto-reply', () => {
