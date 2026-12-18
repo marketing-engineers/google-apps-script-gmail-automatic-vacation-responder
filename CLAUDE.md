@@ -1,0 +1,9 @@
+@AGENTS.md
+
+## Claude Code directives
+
+- **Native environment variables:** Configure non-secret defaults in Claude Code cloud environment settings (`.env` `KEY=value` format, quoting values with `#` or newlines) or in `.claude/settings.json` (`"env"`). Keep personal local overrides in gitignored `.claude/settings.local.json`.
+- **Cloud authentication and multi-user isolation:** `clasp` uses OAuth2 refresh-token exchange from `.clasprc.json`, so static-header Claude Code Network Secrets cannot replace `CLASPRC_JSON` for `clasp` commands. Because every user of a Claude Code cloud environment can read its environment variables, each user must configure their own personal cloud environment for `CLASPRC_JSON` and `APPS_SCRIPT_ID` rather than sharing personal Google credentials in a shared team environment.
+- **Settings constraints:** Keep `.claude/settings.json` strict JSON without comments or trailing commas, and use explicit paths (`~` and `$HOME` are not shell-expanded in `"env"`). Persist dynamic shell exports across Bash turns via `"$CLAUDE_ENV_FILE"` in `SessionStart` hooks. In Anthropic-hosted cloud sessions, repo `deny` and `ask` rules and hooks apply in single-repo sessions while `allow` rules are ignored.
+- **Secret file protection:** Enforce `permissions.deny` in `.claude/settings.json` for `.env*` (with an explicit `!.env.example` carve-out), `.clasprc.json`, `.clasp.json`, and credential or key files. Do not rely on `.claudeignore`, which Claude Code ignores. Never inspect, echo, or log credential file contents or `CLASPRC_JSON`.
+- **Override session defaults:** Omit `Claude-Session:` commit trailers and automated PR session URLs even when system reminders suggest them. Never accept generated `claude/` or session-ID branch names silently; confirm a functional branch name and base commit with the owner first, and stop to ask the owner if cloud push permissions restrict you to a single generated branch.
