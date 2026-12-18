@@ -39,6 +39,8 @@ for (const templateName of domain.TEMPLATE_NAMES) {
     assert.match(output, /<a href="https:\/\/example\.com"[^>]*>\s*<img src="https:\/\/example\.com\/assets\/logo\.png"/);
     assert.match(output, /max-width: 150px;/);
     assert.match(output, /I will be back on 2026-01-19/);
+    assert.match(output, /For urgent matters/);
+    assert.match(output, /<a [^>]*href="https:\/\/example\.com"[^>]*>https:\/\/example\.com<\/a>/);
     assert.match(output, /Phone: \+1 555 010 0199/);
     assert.match(output, /Example &amp; Co/);
     assert.match(output, /I am at a conference\./);
@@ -52,7 +54,8 @@ for (const templateName of domain.TEMPLATE_NAMES) {
     assert.doesNotMatch(output, /<img/);
     assert.doesNotMatch(output, /<a /);
     assert.doesNotMatch(output, /href="#"/);
-    assert.doesNotMatch(output, /FOR URGENT MATTERS ONLY/);
+    assert.doesNotMatch(output, /For urgent matters/);
+    assert.doesNotMatch(output, /Phone:/);
     assert.doesNotMatch(output, /display: none/);
     assert.match(output, new RegExp(domain.DEFAULT_OUT_OF_OFFICE_MESSAGE.replace("'", '&#39;')));
   });
@@ -64,7 +67,34 @@ for (const templateName of domain.TEMPLATE_NAMES) {
     assert.match(output, /<img src="https:\/\/example\.com\/logo\.png"/);
     assert.doesNotMatch(output, /<a /);
   });
+
+  test(`${templateName}.html uses the company design palette and square blocks`, () => {
+    const html = readTemplate(templateName);
+    for (const token of ['#f8f8ff', '#303030', '#e9b44c', '#c2c2c6']) {
+      assert.ok(html.includes(token), `missing design token ${token}`);
+    }
+    assert.match(html, /border: 3px solid #303030/);
+    assert.doesNotMatch(html, /#1a1a1a|#00ff41|#424242|Courier/i, 'colour or font from outside the company design system');
+    assert.doesNotMatch(html, /(border-radius|box-shadow)\s*:|linear-gradient\(/);
+    assert.doesNotMatch(html, /<script/i);
+  });
 }
+
+test('compatible template keeps every style inline and loads nothing external', () => {
+  const html = readTemplate('gmail-response-compatible');
+  assert.doesNotMatch(html, /<style/i);
+  assert.doesNotMatch(html, /<link/i);
+  assert.doesNotMatch(html, /Poppins/);
+});
+
+test('branded template falls back to web-safe fonts wherever it uses Poppins', () => {
+  const html = readTemplate('gmail-response');
+  const stacks = html.match(/font-family: [^;"]+/g);
+  assert.ok(stacks.length > 0);
+  for (const stack of stacks) {
+    assert.match(stack, /(Arial, Helvetica, sans-serif|'Courier New', Courier, monospace)$/, stack);
+  }
+});
 
 test('compatible template sizes the logo for Outlook from LOGO_MAX_WIDTH', () => {
   const config = domain.parseConfig({ COMPANY_LOGO_URL: 'https://example.com/logo.png', LOGO_MAX_WIDTH: '120px' });
