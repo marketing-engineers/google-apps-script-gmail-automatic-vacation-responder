@@ -74,7 +74,7 @@ Apps Script editor → **Project Settings** → **Script Properties**. All keys 
 **Upgrading from a version with a `CONFIG` object in `Code.gs`:** copy those values into Script Properties before replacing the code, or the next run sends the defaults (e.g. `Your Name`).
 
 ### Timing
-`endTime = runTime + DAYS_ACTIVE × 24h`. The email shows the calendar day after `endTime` in the script time zone (DST-safe). Dates count from the run, not from the start of your absence, so pick `DAYS_ACTIVE` such that the day after `endTime` is your first working day.
+`endTime = runTime + DAYS_ACTIVE × 24h`. The email shows the calendar day after `endTime` in the script time zone (DST-safe). It is written as `Monday, December 21` when it is at most 7 calendar days after the run date, otherwise as `December 21`, so a weekday is never read as an earlier one and no regional numeric format is used. Dates count from the run, not from the start of your absence, so pick `DAYS_ACTIVE` such that the day after `endTime` is your first working day.
 
 | Run | `DAYS_ACTIVE` | Responder ends | Return date shown |
 |-----|---------------|----------------|-------------------|
@@ -143,6 +143,7 @@ The script is split into a thin **adapter** that talks to Google and a **pure co
 | `selectTemplate(name)` | Allows only the shipped template names. |
 | `computeSchedule(nowMs, daysActive)` | Start and end time in epoch milliseconds. |
 | `addCalendarDays(isoDate, days)` | Calendar-day math on `yyyy-MM-dd`, immune to daylight saving changes. |
+| `formatBackToWorkDate(startDate, backToWorkDate)` | Writes the return date in words; names the weekday only up to 7 days after the start date. |
 | `needsUpdate(current, schedule, toleranceMs)` | Decides whether Gmail's responder must be rewritten. |
 | `buildTemplateVariables(config, backToWorkDate)` | Maps config to template placeholders. |
 | `renderTemplate(html, variables)` | Keeps or drops `{{#key}}` blocks, HTML-escapes values, rejects unknown placeholders. |
@@ -156,8 +157,8 @@ flowchart TD
     D --> E["Read current responder from Gmail<br/>(Code.gs)"]
     E --> F{"needsUpdate?"}
     F -- no --> G[Log and stop]
-    F -- yes --> H["Format end date in script time zone<br/>(Code.gs)"]
-    H --> I["addCalendarDays: return day"]
+    F -- yes --> H["Format start and end date in script time zone<br/>(Code.gs)"]
+    H --> I["addCalendarDays + formatBackToWorkDate: return day"]
     I --> J["Load selected HTML template<br/>(Code.gs)"]
     J --> K["buildTemplateVariables + renderTemplate"]
     K --> L["Write responder to Gmail<br/>(Code.gs)"]

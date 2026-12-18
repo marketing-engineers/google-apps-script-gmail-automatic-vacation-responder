@@ -72,6 +72,40 @@ test('back-to-work date survives the fall-back DST change', () => {
   assert.equal(domain.addCalendarDays(localIsoDate(sundayEarlyMs, timeZone), 1), '2026-10-26');
 });
 
+test('formatBackToWorkDate names the weekday up to 7 days ahead', () => {
+  assert.equal(domain.WEEKDAY_MENTION_MAX_DAYS, 7);
+  // Friday 2026-12-18 to Monday 2026-12-21: 3 days.
+  assert.equal(domain.formatBackToWorkDate('2026-12-18', '2026-12-21'), 'Monday, December 21');
+  // Next day.
+  assert.equal(domain.formatBackToWorkDate('2026-12-20', '2026-12-21'), 'Monday, December 21');
+  // Boundary: exactly 7 days, Monday to Monday, still the first Monday after the start.
+  assert.equal(domain.formatBackToWorkDate('2026-12-14', '2026-12-21'), 'Monday, December 21');
+  // Across a year boundary.
+  assert.equal(domain.formatBackToWorkDate('2026-12-31', '2027-01-04'), 'Monday, January 4');
+});
+
+test('formatBackToWorkDate leaves the weekday out beyond 7 days', () => {
+  // 8 days: "Tuesday" could be read as the Tuesday of the start week.
+  assert.equal(domain.formatBackToWorkDate('2026-12-14', '2026-12-22'), 'December 22');
+  assert.equal(domain.formatBackToWorkDate('2026-12-18', '2027-01-04'), 'January 4');
+  assert.equal(domain.formatBackToWorkDate('2028-02-01', '2028-02-29'), 'February 29');
+});
+
+test('formatBackToWorkDate counts calendar days across DST changes', () => {
+  // Europe/Brussels: the week of 2026-03-29 has a 23-hour day, the week of 2026-10-25 a 25-hour day.
+  assert.equal(domain.formatBackToWorkDate('2026-03-23', '2026-03-30'), 'Monday, March 30');
+  assert.equal(domain.formatBackToWorkDate('2026-03-23', '2026-03-31'), 'March 31');
+  assert.equal(domain.formatBackToWorkDate('2026-10-19', '2026-10-26'), 'Monday, October 26');
+  assert.equal(domain.formatBackToWorkDate('2026-10-19', '2026-10-27'), 'October 27');
+});
+
+test('formatBackToWorkDate rejects invalid or out-of-order dates', () => {
+  assert.throws(() => domain.formatBackToWorkDate('2026-12-21', '2026-12-21'), /after the start date/);
+  assert.throws(() => domain.formatBackToWorkDate('2026-12-22', '2026-12-21'), /after the start date/);
+  assert.throws(() => domain.formatBackToWorkDate('21-12-2026', '2026-12-22'), /yyyy-MM-dd/);
+  assert.throws(() => domain.formatBackToWorkDate('2026-12-18', '2026-02-30'), /does not exist/);
+});
+
 test('needsUpdate tolerates small drift but catches real changes', () => {
   const schedule = { startMs: 0, endMs: Date.UTC(2026, 0, 18, 18, 0, 0) };
   const tolerance = MS_PER_HOUR;

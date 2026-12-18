@@ -82,7 +82,7 @@ test('turnOnVacationResponder writes the schedule, template and flags to Gmail',
   assert.equal(settings.startTime, String(nowMs));
   assert.equal(settings.endTime, String(Date.UTC(2026, 0, 18, 17, 0, 0)));
   assert.match(settings.responseBodyHtml, /DTD XHTML 1\.0 Transitional/);
-  assert.match(settings.responseBodyHtml, /I will be back on 2026-01-19/);
+  assert.match(settings.responseBodyHtml, /I will be back on Monday, January 19/);
   assert.match(settings.responseBodyHtml, /Back soon, \$&amp; friends\./);
   assert.match(settings.responseBodyHtml, /Jane Doe/);
 });
@@ -92,7 +92,20 @@ test('turnOnVacationResponder shows the next calendar day across spring-forward 
   const endMs = Date.UTC(2026, 2, 28, 22, 30, 0);
   const { sandbox, updates } = loadScript({ nowMs: endMs - 2 * 24 * MS_PER_HOUR, props: { DAYS_ACTIVE: '2' } });
   sandbox.turnOnVacationResponder();
-  assert.match(updates[0].settings.responseBodyHtml, /I will be back on 2026-03-29/);
+  assert.match(updates[0].settings.responseBodyHtml, /I will be back on Sunday, March 29/);
+});
+
+test('turnOnVacationResponder counts the 7-day weekday window from the local start date', () => {
+  // Starts Monday 2026-12-14 00:30 in Brussels, which is still Sunday 23:30 UTC.
+  const nowMs = Date.UTC(2026, 11, 13, 23, 30, 0);
+  // Ends Sunday 2026-12-20: back Monday 2026-12-21, 7 local days after the start.
+  const week = loadScript({ nowMs, props: { DAYS_ACTIVE: '6.5' } });
+  week.sandbox.turnOnVacationResponder();
+  assert.match(week.updates[0].settings.responseBodyHtml, /I will be back on Monday, December 21</);
+  // Ends Monday 2026-12-21: back Tuesday 2026-12-22, 8 local days after the start.
+  const longer = loadScript({ nowMs, props: { DAYS_ACTIVE: '7.5' } });
+  longer.sandbox.turnOnVacationResponder();
+  assert.match(longer.updates[0].settings.responseBodyHtml, /I will be back on December 22</);
 });
 
 test('turnOnVacationResponder leaves a matching responder alone', () => {

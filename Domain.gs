@@ -37,6 +37,13 @@ const CONFIG_DEFAULTS = Object.freeze({
 const MAX_DAYS_ACTIVE = 366;
 const MAX_LOGO_WIDTH_PX = 600;
 
+/** Largest gap in calendar days between start and return date that still names the weekday. */
+const WEEKDAY_MENTION_MAX_DAYS = 7;
+
+const WEEKDAY_NAMES = Object.freeze(['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']);
+const MONTH_NAMES = Object.freeze(['January', 'February', 'March', 'April', 'May', 'June', 'July',
+  'August', 'September', 'October', 'November', 'December']);
+
 /**
  * Returns the trimmed property value, or the default when it is missing or blank.
  * @param {Object<string, *>} props
@@ -156,6 +163,27 @@ function computeSchedule(nowMs, daysActive) {
 }
 
 /**
+ * Parses a `yyyy-MM-dd` calendar date into a UTC midnight Date.
+ * @param {string} isoDate
+ * @param {string} caller Function name used in error messages.
+ * @returns {Date}
+ */
+function parseIsoDate_(isoDate, caller) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
+  if (!match) {
+    throw new Error(`${caller} expects a yyyy-MM-dd date.`);
+  }
+  const year = Number(match[1]);
+  const month = Number(match[2]) - 1;
+  const day = Number(match[3]);
+  const date = new Date(Date.UTC(year, month, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month || date.getUTCDate() !== day) {
+    throw new Error(`${caller} received a date that does not exist.`);
+  }
+  return date;
+}
+
+/**
  * Adds calendar days to a `yyyy-MM-dd` date. Works on the calendar date
  * itself, so daylight saving changes can never skip or repeat a day.
  * @param {string} isoDate Date in `yyyy-MM-dd` form.
@@ -163,18 +191,37 @@ function computeSchedule(nowMs, daysActive) {
  * @returns {string} Date in `yyyy-MM-dd` form.
  */
 function addCalendarDays(isoDate, days) {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
-  if (!match || !Number.isInteger(days)) {
+  if (!Number.isInteger(days)) {
     throw new Error('addCalendarDays expects a yyyy-MM-dd date and a whole number of days.');
   }
-  const year = Number(match[1]);
-  const month = Number(match[2]) - 1;
-  const day = Number(match[3]);
-  const base = new Date(Date.UTC(year, month, day));
-  if (base.getUTCFullYear() !== year || base.getUTCMonth() !== month || base.getUTCDate() !== day) {
-    throw new Error('addCalendarDays received a date that does not exist.');
-  }
+  const base = parseIsoDate_(isoDate, 'addCalendarDays');
   return new Date(base.getTime() + days * MS_PER_DAY).toISOString().slice(0, 10);
+}
+
+/**
+ * Formats the return date for the email without numeric date notation, which
+ * reads differently per region (12/01 vs 01/12).
+ *
+ * The weekday is named only when the return date is at most
+ * WEEKDAY_MENTION_MAX_DAYS calendar days after the start date. The email is
+ * fixed when the responder starts, so within that window the named weekday is
+ * always the first one of its kind after any day a reply is sent, and
+ * "Monday" can never be read as an earlier Monday.
+ * @param {string} startDate Responder start date, `yyyy-MM-dd` in the script time zone.
+ * @param {string} backToWorkDate Return date, `yyyy-MM-dd` in the script time zone.
+ * @returns {string} For example "Monday, December 21" or "January 4".
+ */
+function formatBackToWorkDate(startDate, backToWorkDate) {
+  const start = parseIsoDate_(startDate, 'formatBackToWorkDate');
+  const back = parseIsoDate_(backToWorkDate, 'formatBackToWorkDate');
+  const daysAhead = Math.round((back.getTime() - start.getTime()) / MS_PER_DAY);
+  if (daysAhead < 1) {
+    throw new Error('formatBackToWorkDate expects the return date to be after the start date.');
+  }
+  const monthDay = `${MONTH_NAMES[back.getUTCMonth()]} ${back.getUTCDate()}`;
+  return daysAhead <= WEEKDAY_MENTION_MAX_DAYS
+    ? `${WEEKDAY_NAMES[back.getUTCDay()]}, ${monthDay}`
+    : monthDay;
 }
 
 /**
@@ -284,7 +331,9 @@ if (typeof module !== 'undefined' && module.exports) {
     parseConfig: parseConfig,
     selectTemplate: selectTemplate,
     computeSchedule: computeSchedule,
+    WEEKDAY_MENTION_MAX_DAYS: WEEKDAY_MENTION_MAX_DAYS,
     addCalendarDays: addCalendarDays,
+    formatBackToWorkDate: formatBackToWorkDate,
     needsUpdate: needsUpdate,
     buildTemplateVariables: buildTemplateVariables,
     escapeHtml: escapeHtml,

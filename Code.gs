@@ -30,8 +30,9 @@ function turnOnVacationResponder() {
     }
 
     const timeZone = Session.getScriptTimeZone();
+    const startDate = Utilities.formatDate(new Date(schedule.startMs), timeZone, 'yyyy-MM-dd');
     const lastAwayDate = Utilities.formatDate(new Date(schedule.endMs), timeZone, 'yyyy-MM-dd');
-    const backToWorkDate = addCalendarDays(lastAwayDate, 1);
+    const backToWorkDate = formatBackToWorkDate(startDate, addCalendarDays(lastAwayDate, 1));
 
     const templateHtml = HtmlService.createHtmlOutputFromFile(config.templateName).getContent();
     const responseBody = renderTemplate(templateHtml, buildTemplateVariables(config, backToWorkDate));

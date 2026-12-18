@@ -35,11 +35,11 @@ for (const templateName of domain.TEMPLATE_NAMES) {
   test(`${templateName}.html renders fully with every option set`, () => {
     const config = domain.parseConfig({ ...FULL_PROPS, COMPANY_NAME: 'Example & Co' });
     const output = domain.renderTemplate(readTemplate(templateName),
-      domain.buildTemplateVariables(config, '2026-01-19'));
+      domain.buildTemplateVariables(config, 'Monday, January 19'));
     assert.doesNotMatch(output, /\{\{|\}\}/);
     assert.match(output, /<a href="https:\/\/example\.com"[^>]*>\s*<img [^>]*src="https:\/\/example\.com\/assets\/logo\.png"/);
     assert.match(output, /max-width: 150px;/);
-    assert.match(output, /I will be back on 2026-01-19/);
+    assert.match(output, /I will be back on Monday, January 19/);
     assert.match(output, /For urgent matters/);
     assert.match(output, /<a [^>]*href="https:\/\/example\.com"[^>]*>https:\/\/example\.com<\/a>/);
     assert.match(output, /Phone: \+1 555 010 0199/);
@@ -50,7 +50,7 @@ for (const templateName of domain.TEMPLATE_NAMES) {
   test(`${templateName}.html hides unset logo, link and phone sections`, () => {
     const config = domain.parseConfig({});
     const output = domain.renderTemplate(readTemplate(templateName),
-      domain.buildTemplateVariables(config, '2026-01-19'));
+      domain.buildTemplateVariables(config, 'Monday, January 19'));
     assert.doesNotMatch(output, /\{\{|\}\}/);
     assert.doesNotMatch(output, /<img/);
     assert.doesNotMatch(output, /<a /);
@@ -64,7 +64,7 @@ for (const templateName of domain.TEMPLATE_NAMES) {
   test(`${templateName}.html shows the logo without a link when WEBSITE_URL is unset`, () => {
     const config = domain.parseConfig({ COMPANY_LOGO_URL: 'https://example.com/logo.png' });
     const output = domain.renderTemplate(readTemplate(templateName),
-      domain.buildTemplateVariables(config, '2026-01-19'));
+      domain.buildTemplateVariables(config, 'Monday, January 19'));
     assert.match(output, /<img [^>]*src="https:\/\/example\.com\/logo\.png"/);
     assert.doesNotMatch(output, /<a /);
   });
@@ -130,7 +130,7 @@ test('branded template only adds dark mode and small-screen rules on top of inli
 test('compatible template sizes the logo for Outlook from LOGO_MAX_WIDTH', () => {
   const config = domain.parseConfig({ COMPANY_LOGO_URL: 'https://example.com/logo.png', LOGO_MAX_WIDTH: '120px' });
   const output = domain.renderTemplate(readTemplate('gmail-response-compatible'),
-    domain.buildTemplateVariables(config, '2026-01-19'));
+    domain.buildTemplateVariables(config, 'Monday, January 19'));
   assert.match(output, /<img [^>]*width="120"/);
   assert.doesNotMatch(output, /width="200"/);
 });
@@ -147,7 +147,7 @@ test('both templates use the same placeholders', () => {
 
 test('branded template loads web fonts only from FONT_STYLESHEET_URL', () => {
   const render = (props) => domain.renderTemplate(readTemplate('gmail-response'),
-    domain.buildTemplateVariables(domain.parseConfig(props), '2026-01-19'));
+    domain.buildTemplateVariables(domain.parseConfig(props), 'Monday, January 19'));
   assert.match(render(FULL_PROPS), /<link href="https:\/\/example\.com\/fonts\/email-fonts\.css" rel="stylesheet">/);
   const withoutFonts = render({});
   assert.doesNotMatch(withoutFonts, /<link/);
