@@ -255,8 +255,9 @@ function formatBackToWorkDate(startDate, backToWorkDate) {
   const start = parseIsoDate_(startDate, 'formatBackToWorkDate');
   const back = parseIsoDate_(backToWorkDate, 'formatBackToWorkDate');
   const daysAhead = Math.round((back.getTime() - start.getTime()) / MS_PER_DAY);
-  if (daysAhead < 1) {
-    throw new Error('formatBackToWorkDate expects the return date to be after the start date.');
+  // 0 is valid: a short morning run that ends before noon returns the same day.
+  if (daysAhead < 0) {
+    throw new Error('formatBackToWorkDate expects the return date on or after the start date.');
   }
   const monthDay = `${MONTH_NAMES[back.getUTCMonth()]} ${back.getUTCDate()}`;
   return daysAhead <= WEEKDAY_MENTION_MAX_DAYS

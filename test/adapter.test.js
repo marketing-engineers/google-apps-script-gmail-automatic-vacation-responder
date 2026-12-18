@@ -121,6 +121,14 @@ test('turnOnVacationResponder shows the end day when the responder ends in the m
   assert.match(updates[0].settings.responseBodyHtml, /I will be back on Tuesday, December 22</);
 });
 
+test('turnOnVacationResponder handles a short morning responder that ends the same day', () => {
+  // Friday 2026-12-18 06:00 in Brussels plus 0.2 days ends 10:48 the same day.
+  const nowMs = Date.UTC(2026, 11, 18, 5, 0, 0);
+  const { sandbox, updates } = loadScript({ nowMs, props: { DAYS_ACTIVE: '0.2' } });
+  sandbox.turnOnVacationResponder();
+  assert.match(updates[0].settings.responseBodyHtml, /I will be back on Friday, December 18</);
+});
+
 test('turnOnVacationResponder leaves a matching responder alone', () => {
   const nowMs = Date.UTC(2026, 0, 15, 17, 0, 0);
   const endMs = Date.UTC(2026, 0, 19, 5, 0, 0);

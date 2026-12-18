@@ -75,7 +75,7 @@ Apps Script editor → **Project Settings** → **Script Properties**. All keys 
 **Upgrading from a version with a `CONFIG` object in `Code.gs`:** copy those values into Script Properties before replacing the code, or the next run sends the defaults (e.g. `Your Name`).
 
 ### Timing
-`endTime = runTime + DAYS_ACTIVE × 24h`. The email shows the day of `endTime` if it is before 12:00 in the script time zone, otherwise the next calendar day (DST-safe). It is written as `Monday, December 21` when it is at most 7 calendar days after the run date, otherwise as `December 21`, so a weekday is never read as an earlier one and no regional numeric format is used. Dates count from the run, not from the start of your absence, so pick `DAYS_ACTIVE` such that the day after `endTime` is your first working day.
+`endTime = runTime + DAYS_ACTIVE × 24h`. The email shows the day of `endTime` if it is before 12:00 in the script time zone, otherwise the next calendar day (DST-safe). It is written as `Monday, December 21` when it is at most 7 calendar days after the run date, otherwise as `December 21`, so a weekday is never read as an earlier one and no regional numeric format is used. Dates count from the run, not from the start of your absence, so pick `DAYS_ACTIVE` such that this rule yields your first working day.
 
 | Run | `DAYS_ACTIVE` | Responder ends | Return date shown |
 |-----|---------------|----------------|-------------------|

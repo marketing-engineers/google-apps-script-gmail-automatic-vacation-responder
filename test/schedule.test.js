@@ -95,6 +95,8 @@ test('formatBackToWorkDate names the weekday up to 7 days ahead', () => {
   assert.equal(domain.WEEKDAY_MENTION_MAX_DAYS, 7);
   // Friday 2026-12-18 to Monday 2026-12-21: 3 days.
   assert.equal(domain.formatBackToWorkDate('2026-12-18', '2026-12-21'), 'Monday, December 21');
+  // Same day: a short morning responder that ends before noon.
+  assert.equal(domain.formatBackToWorkDate('2026-12-21', '2026-12-21'), 'Monday, December 21');
   // Next day.
   assert.equal(domain.formatBackToWorkDate('2026-12-20', '2026-12-21'), 'Monday, December 21');
   // Boundary: exactly 7 days, Monday to Monday, still the first Monday after the start.
@@ -119,8 +121,7 @@ test('formatBackToWorkDate counts calendar days across DST changes', () => {
 });
 
 test('formatBackToWorkDate rejects invalid or out-of-order dates', () => {
-  assert.throws(() => domain.formatBackToWorkDate('2026-12-21', '2026-12-21'), /after the start date/);
-  assert.throws(() => domain.formatBackToWorkDate('2026-12-22', '2026-12-21'), /after the start date/);
+  assert.throws(() => domain.formatBackToWorkDate('2026-12-22', '2026-12-21'), /on or after the start date/);
   assert.throws(() => domain.formatBackToWorkDate('21-12-2026', '2026-12-22'), /yyyy-MM-dd/);
   assert.throws(() => domain.formatBackToWorkDate('2026-12-18', '2026-02-30'), /does not exist/);
 });
