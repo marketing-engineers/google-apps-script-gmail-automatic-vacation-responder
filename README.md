@@ -3,7 +3,7 @@
 Google Apps Script that sets Gmail's vacation responder with a custom HTML template, for recurring absences such as a fixed day off. The Gmail UI cannot create these HTML replies.
 
 - Settings live in Script Properties, so redeploying the code never overwrites them.
-- Two templates: a branded layout and an Outlook-friendly table layout.
+- Two templates in the Marketing Engineers company design: a branded layout and an Outlook-friendly table layout.
 - Pure, unit-tested core (`Domain.gs`); see [Architecture](#architecture).
 
 **Requires:** a Google account with Gmail (personal or Workspace). For clasp deployment: Node.js 20+.
@@ -65,10 +65,11 @@ Apps Script editor → **Project Settings** → **Script Properties**. All keys 
 | `COMPANY_NAME` | `Your Company Name` | Any text. |
 | `YOUR_NAME` | `Your Name` | Any text. |
 | `PHONE_NUMBER` | empty | Any text. Empty: no urgent-contact box. |
-| `WEBSITE_URL` | empty | `https://` URL for the logo link. Empty: no link. |
+| `WEBSITE_URL` | empty | `https://` URL for the logo link and the signature link. Empty: no links. |
 | `CUSTOM_MESSAGE` | `I'm currently out of office with limited access to email.` | Any text. |
 | `LOGO_MAX_WIDTH` | `200px` | `1`–`600`, optional `px` suffix. |
 | `LOGO_ALT_TEXT` | `Company Logo` | Any text; shown when images are blocked. |
+| `FONT_STYLESHEET_URL` | empty | `https://` URL of a stylesheet with `@font-face` rules for Poppins 300/400/700, e.g. self-hosted on your website. Font files need an `Access-Control-Allow-Origin` header. Branded template only. Empty: Arial, no web-font request. |
 
 **Upgrading from a version with a `CONFIG` object in `Code.gs`:** copy those values into Script Properties before replacing the code, or the next run sends the defaults (e.g. `Your Name`).
 
@@ -90,7 +91,7 @@ Apps Script editor → **Project Settings** → **Script Properties**. All keys 
 ### Logo
 - `COMPANY_LOGO_URL`: public `https://` URL, PNG or JPG (Gmail and Outlook do not render SVG), ideally under 100 KB.
 - `LOGO_MAX_WIDTH`: display width in px; the compatible template also sets it as the `width` attribute for Outlook.
-- `WEBSITE_URL` set: the logo links to it. Unset: plain image.
+- `WEBSITE_URL` set: the logo links to it and the signature shows it as a link. Unset: plain image, no signature link.
 - Logo not shown: open the URL in a private browser window; it must load without authentication.
 
 ### Example
@@ -105,15 +106,23 @@ Unset keys keep their defaults; unset `COMPANY_LOGO_URL` and `PHONE_NUMBER` remo
 
 ### Templates
 Selected with `TEMPLATE_NAME`:
-- `gmail-response.html` (default): branded layout, Poppins via Google Fonts with system-font fallback.
-- `gmail-response-compatible.html`: table layout, Arial/Helvetica, no external resources; for clients with limited CSS support such as Outlook desktop.
+- `gmail-response.html` (default): branded layout; Poppins from `FONT_STYLESHEET_URL`, Arial/Helvetica when unset or blocked. Gmail and Outlook do not load web fonts; Apple Mail and iOS Mail do.
+- `gmail-response-compatible.html`: same design as a table layout with Arial/Helvetica, `bgcolor` attributes and no external resources; for clients with limited CSS support such as Outlook desktop.
 
-Placeholders are `{{name}}`; `{{#name}}...{{/name}}` is rendered only when `name` is non-empty, so unset sections are absent from the HTML rather than hidden with CSS (which Outlook ignores). Both templates must use the same placeholders; `npm test` enforces this.
+Placeholders are `{{name}}`; `{{#name}}...{{/name}}` is rendered only when `name` is non-empty, so unset sections are absent from the HTML rather than hidden with CSS (which Outlook ignores). Both templates must use the same placeholders, except `fontStylesheetUrl` (branded only); `npm test` enforces this.
+
+Design: the Marketing Engineers company design system, adapted to what email clients render.
+- Square blocks on `#f8f8ff` with a 3px `#303030` border and an 8px hard offset shadow, joined by 20px × 3px connectors: title block, message block (message, return date, signature), optional urgent block.
+- Shadow drawn as solid `#c2c2c6` (the 45% gray on the page) in table cells; Gmail and Outlook drop `box-shadow` and alpha.
+- Body 14px Poppins Light (Arial in the compatible template), small bold headings, sentence case, left-aligned.
+- `#e9b44c` only for the website link underline and the "Urgent" badge, with `#202020` text.
+- Dark mode (branded template, clients that honour `prefers-color-scheme` such as Apple Mail): `#1e1e1e` page, `#a0a0a0` borders, `#f2f2f2` text. Gmail applies its own inversion instead.
+- `npm test` rejects colours and fonts outside this palette.
 
 ### Security
 - URLs must be `https://`; anything else is rejected.
 - All values are HTML-escaped before insertion.
-- Inline CSS only, no JavaScript, no tracking pixels. External resources: the logo URL and, in `gmail-response.html`, the Google Fonts stylesheet.
+- Inline CSS, plus one `<style>` block in `gmail-response.html` for dark mode and narrow screens; clients that drop it show the light layout. No JavaScript, no tracking pixels. External resources: the logo URL and, in `gmail-response.html`, `FONT_STYLESHEET_URL`. No Google Fonts request.
 
 ## Architecture
 The script is split into a thin **adapter** that talks to Google and a **pure core** that holds all decisions. The core never calls Google services or reads the clock: every input arrives as an argument, so Node can test it without a Google account.
@@ -160,7 +169,7 @@ flowchart TD
 | `test/schedule.test.js` | `computeSchedule`, `addCalendarDays`, `needsUpdate`, including both DST changes |
 | `test/config.test.js` | `parseConfig`, `selectTemplate`: defaults and rejected values |
 | `test/render.test.js` | `escapeHtml`, `renderTemplate`: escaping, `$` handling, blocks |
-| `test/templates.test.js` | Both real templates render fully and use the same placeholders |
+| `test/templates.test.js` | Both real templates render fully, use the same placeholders and stay within the design palette |
 | `test/adapter.test.js` | `Code.gs` + `Domain.gs` together against fake Apps Script services |
 
 Apps Script loads all `.gs` files into one shared scope, so `Code.gs` calls the `Domain.gs` functions directly; the guarded `module.exports` at the end of `Domain.gs` only exists for Node.

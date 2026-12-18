@@ -23,7 +23,8 @@ const FULL_PROPS = Object.freeze({
   WEBSITE_URL: 'https://example.com',
   CUSTOM_MESSAGE: 'I am at a conference.',
   LOGO_MAX_WIDTH: '150px',
-  LOGO_ALT_TEXT: 'Example Corp logo'
+  LOGO_ALT_TEXT: 'Example Corp logo',
+  FONT_STYLESHEET_URL: 'https://example.com/fonts/email-fonts.css'
 });
 
 function readTemplate(name) {
@@ -36,9 +37,11 @@ for (const templateName of domain.TEMPLATE_NAMES) {
     const output = domain.renderTemplate(readTemplate(templateName),
       domain.buildTemplateVariables(config, '2026-01-19'));
     assert.doesNotMatch(output, /\{\{|\}\}/);
-    assert.match(output, /<a href="https:\/\/example\.com"[^>]*>\s*<img src="https:\/\/example\.com\/assets\/logo\.png"/);
+    assert.match(output, /<a href="https:\/\/example\.com"[^>]*>\s*<img [^>]*src="https:\/\/example\.com\/assets\/logo\.png"/);
     assert.match(output, /max-width: 150px;/);
     assert.match(output, /I will be back on 2026-01-19/);
+    assert.match(output, /For urgent matters/);
+    assert.match(output, /<a [^>]*href="https:\/\/example\.com"[^>]*>https:\/\/example\.com<\/a>/);
     assert.match(output, /Phone: \+1 555 010 0199/);
     assert.match(output, /Example &amp; Co/);
     assert.match(output, /I am at a conference\./);
@@ -52,7 +55,8 @@ for (const templateName of domain.TEMPLATE_NAMES) {
     assert.doesNotMatch(output, /<img/);
     assert.doesNotMatch(output, /<a /);
     assert.doesNotMatch(output, /href="#"/);
-    assert.doesNotMatch(output, /FOR URGENT MATTERS ONLY/);
+    assert.doesNotMatch(output, /For urgent matters/);
+    assert.doesNotMatch(output, /Phone:/);
     assert.doesNotMatch(output, /display: none/);
     assert.match(output, new RegExp(domain.DEFAULT_OUT_OF_OFFICE_MESSAGE.replace("'", '&#39;')));
   });
@@ -61,10 +65,67 @@ for (const templateName of domain.TEMPLATE_NAMES) {
     const config = domain.parseConfig({ COMPANY_LOGO_URL: 'https://example.com/logo.png' });
     const output = domain.renderTemplate(readTemplate(templateName),
       domain.buildTemplateVariables(config, '2026-01-19'));
-    assert.match(output, /<img src="https:\/\/example\.com\/logo\.png"/);
+    assert.match(output, /<img [^>]*src="https:\/\/example\.com\/logo\.png"/);
     assert.doesNotMatch(output, /<a /);
   });
+
+  test(`${templateName}.html uses the company design palette and square blocks`, () => {
+    const html = readTemplate(templateName);
+    for (const token of ['#f8f8ff', '#303030', '#e9b44c', '#c2c2c6']) {
+      assert.ok(html.includes(token), `missing design token ${token}`);
+    }
+    assert.match(html, /border: 3px solid #303030/);
+    assert.doesNotMatch(html, /#1a1a1a|#00ff41|#424242|Courier/i, 'colour or font from outside the company design system');
+    assert.doesNotMatch(html, /(border-radius|box-shadow)\s*:|linear-gradient\(/);
+    assert.doesNotMatch(html, /<script/i);
+  });
 }
+
+test('compatible template keeps every style inline and loads nothing external', () => {
+  const html = readTemplate('gmail-response-compatible');
+  assert.doesNotMatch(html, /<style/i);
+  assert.doesNotMatch(html, /<link/i);
+  assert.doesNotMatch(html, /Poppins/);
+});
+
+test('branded template falls back to web-safe fonts wherever it uses Poppins', () => {
+  const html = readTemplate('gmail-response');
+  const stacks = html.match(/font-family: [^;"]+/g);
+  assert.ok(stacks.length > 0);
+  for (const stack of stacks) {
+    assert.match(stack, /(Arial, Helvetica, sans-serif|'Courier New', Courier, monospace)$/, stack);
+  }
+});
+
+test('branded template only adds dark mode and small-screen rules on top of inline styles', () => {
+  const html = readTemplate('gmail-response');
+  const styles = html.match(/<style>([\s\S]*?)<\/style>/g);
+  assert.equal(styles.length, 1);
+  // Collect the top-level selectors and at-rules of the style block.
+  const css = styles[0].replace(/<\/?style>/g, '');
+  const topLevel = [];
+  let depth = 0;
+  let text = '';
+  for (const ch of css) {
+    if (ch === '{') {
+      if (depth === 0) topLevel.push(text.trim());
+      depth += 1;
+      text = '';
+    } else if (ch === '}') {
+      depth -= 1;
+      text = '';
+    } else if (depth === 0) {
+      text += ch;
+    }
+  }
+  assert.deepEqual(topLevel, [':root', '@media (max-width: 600px)', '@media (prefers-color-scheme: dark)']);
+  assert.match(html, /<meta name="color-scheme" content="light dark">/);
+  for (const cls of ['me-bg', 'me-block', 'me-shadow', 'me-line', 'me-text']) {
+    assert.ok(html.includes('class="' + cls), 'dark mode class ' + cls + ' is unused');
+  }
+  assert.match(styles[0], /\.me-bg \{ background-color: #1e1e1e !important; \}/);
+  assert.match(html, /<img class="me-text" src="\{\{companyLogoUrl\}\}"/, 'logo alt text must turn light in dark mode');
+});
 
 test('compatible template sizes the logo for Outlook from LOGO_MAX_WIDTH', () => {
   const config = domain.parseConfig({ COMPANY_LOGO_URL: 'https://example.com/logo.png', LOGO_MAX_WIDTH: '120px' });
@@ -74,7 +135,21 @@ test('compatible template sizes the logo for Outlook from LOGO_MAX_WIDTH', () =>
   assert.doesNotMatch(output, /width="200"/);
 });
 
+// The web font stylesheet is the one branded-only placeholder: the compatible
+// template loads nothing external by design.
+const BRANDED_ONLY_PLACEHOLDERS = ['{{#fontStylesheetUrl}}', '{{/fontStylesheetUrl}}', '{{fontStylesheetUrl}}'];
+
 test('both templates use the same placeholders', () => {
-  const tokens = (name) => [...new Set(readTemplate(name).match(/\{\{[^}]*\}\}/g))].sort();
+  const tokens = (name) => [...new Set(readTemplate(name).match(/\{\{[^}]*\}\}/g))]
+    .filter((token) => !BRANDED_ONLY_PLACEHOLDERS.includes(token)).sort();
   assert.deepEqual(tokens('gmail-response'), tokens('gmail-response-compatible'));
+});
+
+test('branded template loads web fonts only from FONT_STYLESHEET_URL', () => {
+  const render = (props) => domain.renderTemplate(readTemplate('gmail-response'),
+    domain.buildTemplateVariables(domain.parseConfig(props), '2026-01-19'));
+  assert.match(render(FULL_PROPS), /<link href="https:\/\/example\.com\/fonts\/email-fonts\.css" rel="stylesheet">/);
+  const withoutFonts = render({});
+  assert.doesNotMatch(withoutFonts, /<link/);
+  assert.doesNotMatch(readTemplate('gmail-response'), /fonts\.googleapis\.com/);
 });

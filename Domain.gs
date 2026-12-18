@@ -30,7 +30,8 @@ const CONFIG_DEFAULTS = Object.freeze({
   WEBSITE_URL: '',
   CUSTOM_MESSAGE: '',
   LOGO_MAX_WIDTH: '200px',
-  LOGO_ALT_TEXT: 'Company Logo'
+  LOGO_ALT_TEXT: 'Company Logo',
+  FONT_STYLESHEET_URL: ''
 });
 
 const MAX_DAYS_ACTIVE = 366;
@@ -130,7 +131,8 @@ function parseConfig(props) {
     websiteUrl: parseHttpsUrl_('WEBSITE_URL', readSetting_(source, 'WEBSITE_URL')),
     outOfOfficeMessage: readSetting_(source, 'CUSTOM_MESSAGE') || DEFAULT_OUT_OF_OFFICE_MESSAGE,
     logoMaxWidthPx: logoMaxWidthPx,
-    logoAltText: readSetting_(source, 'LOGO_ALT_TEXT')
+    logoAltText: readSetting_(source, 'LOGO_ALT_TEXT'),
+    fontStylesheetUrl: parseHttpsUrl_('FONT_STYLESHEET_URL', readSetting_(source, 'FONT_STYLESHEET_URL'))
   });
 }
 
@@ -207,7 +209,8 @@ function buildTemplateVariables(config, backToWorkDate) {
     websiteUrl: config.websiteUrl,
     logoMaxWidth: String(config.logoMaxWidthPx),
     logoAltText: config.logoAltText,
-    outOfOfficeMessage: config.outOfOfficeMessage
+    outOfOfficeMessage: config.outOfOfficeMessage,
+    fontStylesheetUrl: config.fontStylesheetUrl
   };
 }
 
