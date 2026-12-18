@@ -282,15 +282,6 @@ function needsUpdate(current, schedule, toleranceMs) {
 }
 
 /**
- * Shortens a URL for display: drops `https://` and a lone trailing slash.
- * @param {string} url
- * @returns {string}
- */
-function displayUrl(url) {
-  return String(url).replace(/^https:\/\//i, '').replace(/^([^/?#]+)\/$/, '$1');
-}
-
-/**
  * Builds the placeholder values for both email templates.
  * @param {Readonly<Object>} config Output of parseConfig.
  * @param {string} backToWorkDate Display-ready date string.
@@ -305,7 +296,6 @@ function buildTemplateVariables(config, backToWorkDate) {
     phoneNumber: config.phoneNumber,
     urgentEmail: config.urgentEmail,
     websiteUrl: config.websiteUrl,
-    websiteLabel: displayUrl(config.websiteUrl),
     logoMaxWidth: String(config.logoMaxWidthPx),
     logoAltText: config.logoAltText,
     outOfOfficeMessage: config.outOfOfficeMessage,
@@ -389,7 +379,6 @@ if (typeof module !== 'undefined' && module.exports) {
     computeBackToWorkDate: computeBackToWorkDate,
     formatBackToWorkDate: formatBackToWorkDate,
     needsUpdate: needsUpdate,
-    displayUrl: displayUrl,
     buildTemplateVariables: buildTemplateVariables,
     escapeHtml: escapeHtml,
     renderTemplate: renderTemplate

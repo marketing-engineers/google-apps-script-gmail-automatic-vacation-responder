@@ -41,7 +41,8 @@ for (const templateName of domain.TEMPLATE_NAMES) {
     assert.match(output, /<a href="https:\/\/example\.com"[^>]*>\s*<img [^>]*src="https:\/\/example\.com\/assets\/logo\.png"/);
     assert.match(output, /max-width: 150px;/);
     assert.match(output, /I will be back on Monday, January 19/);
-    assert.match(output, /<a [^>]*href="https:\/\/example\.com"[^>]*>example\.com<\/a>/);
+    assert.equal(output.match(/href="https:\/\/example\.com"/g).length, 1, 'website is linked from the logo only');
+    assert.doesNotMatch(output, />(https:\/\/)?example\.com<\/a>/, 'no website line in the signature');
     assert.match(output, /For urgent matters, please email <a [^>]*href="mailto:urgent@example\.com"[^>]*>urgent@example\.com<\/a>\./);
     assert.doesNotMatch(output, />Urgent</, 'no attention-grabbing urgent badge');
     assert.match(output, />Example &amp; Co<\/p>\s*<p [^>]*>\+1 555 010 0199<\/p>/, 'phone number sits in the signature, under the company');

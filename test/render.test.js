@@ -39,11 +39,3 @@ test('renderTemplate inserts placeholder-like values as plain text', () => {
   assert.equal(domain.renderTemplate('<p>{{message}}</p>', { message: 'Use {{name}} or {{#x}}' }),
     '<p>Use {{name}} or {{#x}}</p>');
 });
-
-test('displayUrl drops the scheme and a lone trailing slash', () => {
-  assert.equal(domain.displayUrl('https://example.com'), 'example.com');
-  assert.equal(domain.displayUrl('https://example.com/'), 'example.com');
-  assert.equal(domain.displayUrl('HTTPS://example.com/team/'), 'example.com/team/');
-  assert.equal(domain.displayUrl('https://example.com/contact'), 'example.com/contact');
-  assert.equal(domain.displayUrl(''), '');
-});
