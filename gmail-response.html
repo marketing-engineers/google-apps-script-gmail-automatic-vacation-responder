@@ -3,13 +3,30 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <meta name="supported-color-schemes" content="light dark">
     <title>Out of Office</title>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;700&display=swap" rel="stylesheet">
+    <!-- Progressive enhancement only: every style below also exists inline. Clients that strip this block keep the light layout. -->
+    <style>
+        :root { color-scheme: light dark; supported-color-schemes: light dark; }
+        @media (max-width: 600px) {
+            .me-outer { padding: 20px 12px !important; }
+        }
+        @media (prefers-color-scheme: dark) {
+            .me-bg { background-color: #1e1e1e !important; }
+            .me-block { background-color: #1e1e1e !important; border-color: #a0a0a0 !important; }
+            .me-shadow { background-color: #111111 !important; }
+            .me-line { background-color: #a0a0a0 !important; }
+            .me-text { color: #f2f2f2 !important; }
+            .me-link { color: #f2f2f2 !important; }
+        }
+    </style>
 </head>
-<body style="margin: 0; padding: 0; background-color: #f8f8ff; color: #303030; -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%;">
-    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="width: 100%; background-color: #f8f8ff;">
+<body class="me-bg" style="margin: 0; padding: 0; background-color: #f8f8ff; color: #303030; -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%;">
+    <table role="presentation" class="me-bg" cellspacing="0" cellpadding="0" border="0" width="100%" style="width: 100%; background-color: #f8f8ff;">
         <tr>
-            <td align="center" style="padding: 40px 20px;">
+            <td class="me-outer" align="center" style="padding: 40px 20px;">
                 <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="width: 100%; max-width: 600px;">
 
                     <!-- Logo (only rendered when COMPANY_LOGO_URL is set) -->
@@ -28,18 +45,18 @@
                         <td align="center">
                             <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="width: 100%; max-width: 420px;">
                                 <tr>
-                                    <td style="background-color: #f8f8ff; border: 3px solid #303030; padding: 14px 20px; text-align: center;">
-                                        <h1 style="margin: 0; font-family: 'Poppins', Arial, Helvetica, sans-serif; font-size: 18px; line-height: 1.3; font-weight: 700; color: #303030;">Out of office</h1>
+                                    <td class="me-block" style="background-color: #f8f8ff; border: 3px solid #303030; padding: 14px 20px; text-align: center;">
+                                        <h1 class="me-text" style="margin: 0; font-family: 'Poppins', Arial, Helvetica, sans-serif; font-size: 18px; line-height: 1.3; font-weight: 700; color: #303030;">Out of office</h1>
                                     </td>
-                                    <td width="8" valign="top" style="width: 8px; background-color: #c2c2c6;">
-                                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="8" style="width: 8px; background-color: #f8f8ff;"><tr><td height="8" style="height: 8px; font-size: 0; line-height: 0;">&nbsp;</td></tr></table>
+                                    <td class="me-shadow" width="8" valign="top" style="width: 8px; background-color: #c2c2c6;">
+                                        <table role="presentation" class="me-bg" cellspacing="0" cellpadding="0" border="0" width="8" style="width: 8px; background-color: #f8f8ff;"><tr><td height="8" style="height: 8px; font-size: 0; line-height: 0;">&nbsp;</td></tr></table>
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td height="8" style="height: 8px; background-color: #c2c2c6; font-size: 0; line-height: 0;">
-                                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="8" style="width: 8px; background-color: #f8f8ff;"><tr><td height="8" style="height: 8px; font-size: 0; line-height: 0;">&nbsp;</td></tr></table>
+                                    <td class="me-shadow" height="8" style="height: 8px; background-color: #c2c2c6; font-size: 0; line-height: 0;">
+                                        <table role="presentation" class="me-bg" cellspacing="0" cellpadding="0" border="0" width="8" style="width: 8px; background-color: #f8f8ff;"><tr><td height="8" style="height: 8px; font-size: 0; line-height: 0;">&nbsp;</td></tr></table>
                                     </td>
-                                    <td width="8" height="8" style="width: 8px; height: 8px; background-color: #c2c2c6; font-size: 0; line-height: 0;">&nbsp;</td>
+                                    <td class="me-shadow" width="8" height="8" style="width: 8px; height: 8px; background-color: #c2c2c6; font-size: 0; line-height: 0;">&nbsp;</td>
                                 </tr>
                             </table>
                         </td>
@@ -48,7 +65,7 @@
                     <!-- Connector -->
                     <tr>
                         <td align="center" style="font-size: 0; line-height: 0;">
-                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="3" style="width: 3px;"><tr><td width="3" height="20" style="width: 3px; height: 20px; background-color: #303030; font-size: 0; line-height: 0;">&nbsp;</td></tr></table>
+                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="3" style="width: 3px;"><tr><td class="me-line" width="3" height="20" style="width: 3px; height: 20px; background-color: #303030; font-size: 0; line-height: 0;">&nbsp;</td></tr></table>
                         </td>
                     </tr>
 
@@ -57,33 +74,33 @@
                         <td>
                             <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="width: 100%;">
                                 <tr>
-                                    <td style="background-color: #f8f8ff; border: 3px solid #303030; padding: 20px;">
-                                        <p style="margin: 0; padding: 0 0 20px 0; font-family: 'Poppins', Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.6; font-weight: 300; color: #303030; text-align: left;">{{outOfOfficeMessage}}</p>
+                                    <td class="me-block" style="background-color: #f8f8ff; border: 3px solid #303030; padding: 20px;">
+                                        <p class="me-text" style="margin: 0; padding: 0 0 20px 0; font-family: 'Poppins', Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.6; font-weight: 300; color: #303030; text-align: left;">{{outOfOfficeMessage}}</p>
 
-                                        <h2 style="margin: 0; padding: 0 0 20px 0; font-family: 'Poppins', Arial, Helvetica, sans-serif; font-size: 16px; line-height: 1.35; font-weight: 700; color: #303030; text-align: left;">I will be back on {{backToWorkDate}}</h2>
+                                        <h2 class="me-text" style="margin: 0; padding: 0 0 20px 0; font-family: 'Poppins', Arial, Helvetica, sans-serif; font-size: 16px; line-height: 1.35; font-weight: 700; color: #303030; text-align: left;">I will be back on {{backToWorkDate}}</h2>
 
                                         <!-- Signature, divided from the message by a 2px rule -->
                                         <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="width: 100%;">
                                             <tr>
-                                                <td style="border-top: 2px solid #303030; padding-top: 20px; text-align: left;">
-                                                    <p style="margin: 0; padding: 0 0 4px 0; font-family: 'Poppins', Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.6; font-weight: 300; color: #303030;">Best regards,</p>
-                                                    <p style="margin: 0; font-family: 'Poppins', Arial, Helvetica, sans-serif; font-size: 16px; line-height: 1.35; font-weight: 700; color: #303030;">{{yourName}}</p>
-                                                    <p style="margin: 0; font-family: 'Poppins', Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.6; font-weight: 400; color: #303030;">{{companyName}}</p>
-                                                    {{#websiteUrl}}<p style="margin: 8px 0 0 0; font-family: 'Poppins', Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.6; font-weight: 400;"><a href="{{websiteUrl}}" style="color: #303030; text-decoration: none; border-bottom: 2px solid #e9b44c;">{{websiteUrl}}</a></p>{{/websiteUrl}}
+                                                <td class="me-block" style="border-top: 2px solid #303030; padding-top: 20px; text-align: left;">
+                                                    <p class="me-text" style="margin: 0; padding: 0 0 4px 0; font-family: 'Poppins', Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.6; font-weight: 300; color: #303030;">Best regards,</p>
+                                                    <p class="me-text" style="margin: 0; font-family: 'Poppins', Arial, Helvetica, sans-serif; font-size: 16px; line-height: 1.35; font-weight: 700; color: #303030;">{{yourName}}</p>
+                                                    <p class="me-text" style="margin: 0; font-family: 'Poppins', Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.6; font-weight: 400; color: #303030;">{{companyName}}</p>
+                                                    {{#websiteUrl}}<p style="margin: 8px 0 0 0; font-family: 'Poppins', Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.6; font-weight: 400;"><a class="me-link" href="{{websiteUrl}}" style="color: #303030; text-decoration: none; border-bottom: 2px solid #e9b44c;">{{websiteUrl}}</a></p>{{/websiteUrl}}
                                                 </td>
                                             </tr>
                                         </table>
                                     </td>
                                     <!-- Hard 8px offset shadow, built from table cells because many clients drop box-shadow -->
-                                    <td width="8" valign="top" style="width: 8px; background-color: #c2c2c6;">
-                                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="8" style="width: 8px; background-color: #f8f8ff;"><tr><td height="8" style="height: 8px; font-size: 0; line-height: 0;">&nbsp;</td></tr></table>
+                                    <td class="me-shadow" width="8" valign="top" style="width: 8px; background-color: #c2c2c6;">
+                                        <table role="presentation" class="me-bg" cellspacing="0" cellpadding="0" border="0" width="8" style="width: 8px; background-color: #f8f8ff;"><tr><td height="8" style="height: 8px; font-size: 0; line-height: 0;">&nbsp;</td></tr></table>
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td height="8" style="height: 8px; background-color: #c2c2c6; font-size: 0; line-height: 0;">
-                                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="8" style="width: 8px; background-color: #f8f8ff;"><tr><td height="8" style="height: 8px; font-size: 0; line-height: 0;">&nbsp;</td></tr></table>
+                                    <td class="me-shadow" height="8" style="height: 8px; background-color: #c2c2c6; font-size: 0; line-height: 0;">
+                                        <table role="presentation" class="me-bg" cellspacing="0" cellpadding="0" border="0" width="8" style="width: 8px; background-color: #f8f8ff;"><tr><td height="8" style="height: 8px; font-size: 0; line-height: 0;">&nbsp;</td></tr></table>
                                     </td>
-                                    <td width="8" height="8" style="width: 8px; height: 8px; background-color: #c2c2c6; font-size: 0; line-height: 0;">&nbsp;</td>
+                                    <td class="me-shadow" width="8" height="8" style="width: 8px; height: 8px; background-color: #c2c2c6; font-size: 0; line-height: 0;">&nbsp;</td>
                                 </tr>
                             </table>
                         </td>
@@ -93,31 +110,31 @@
                     {{#phoneNumber}}
                     <tr>
                         <td align="center" style="font-size: 0; line-height: 0;">
-                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="3" style="width: 3px;"><tr><td width="3" height="20" style="width: 3px; height: 20px; background-color: #303030; font-size: 0; line-height: 0;">&nbsp;</td></tr></table>
+                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="3" style="width: 3px;"><tr><td class="me-line" width="3" height="20" style="width: 3px; height: 20px; background-color: #303030; font-size: 0; line-height: 0;">&nbsp;</td></tr></table>
                         </td>
                     </tr>
                     <tr>
                         <td>
                             <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="width: 100%;">
                                 <tr>
-                                    <td style="background-color: #f8f8ff; border: 3px solid #303030; padding: 20px; text-align: left;">
+                                    <td class="me-block" style="background-color: #f8f8ff; border: 3px solid #303030; padding: 20px; text-align: left;">
                                         <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin: 0 0 12px 0;">
                                             <tr>
                                                 <td style="background-color: #e9b44c; border: 2px solid #303030; padding: 2px 8px; font-family: 'Poppins', Arial, Helvetica, sans-serif; font-size: 12px; line-height: 1.4; font-weight: 700; color: #202020;">Urgent</td>
                                             </tr>
                                         </table>
-                                        <p style="margin: 0; font-family: 'Poppins', Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.6; font-weight: 300; color: #303030;">For urgent matters, call me.</p>
-                                        <p style="margin: 0; font-family: 'Poppins', Arial, Helvetica, sans-serif; font-size: 16px; line-height: 1.35; font-weight: 700; color: #303030;">Phone: {{phoneNumber}}</p>
+                                        <p class="me-text" style="margin: 0; font-family: 'Poppins', Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.6; font-weight: 300; color: #303030;">For urgent matters, call me.</p>
+                                        <p class="me-text" style="margin: 0; font-family: 'Poppins', Arial, Helvetica, sans-serif; font-size: 16px; line-height: 1.35; font-weight: 700; color: #303030;">Phone: {{phoneNumber}}</p>
                                     </td>
-                                    <td width="8" valign="top" style="width: 8px; background-color: #c2c2c6;">
-                                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="8" style="width: 8px; background-color: #f8f8ff;"><tr><td height="8" style="height: 8px; font-size: 0; line-height: 0;">&nbsp;</td></tr></table>
+                                    <td class="me-shadow" width="8" valign="top" style="width: 8px; background-color: #c2c2c6;">
+                                        <table role="presentation" class="me-bg" cellspacing="0" cellpadding="0" border="0" width="8" style="width: 8px; background-color: #f8f8ff;"><tr><td height="8" style="height: 8px; font-size: 0; line-height: 0;">&nbsp;</td></tr></table>
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td height="8" style="height: 8px; background-color: #c2c2c6; font-size: 0; line-height: 0;">
-                                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="8" style="width: 8px; background-color: #f8f8ff;"><tr><td height="8" style="height: 8px; font-size: 0; line-height: 0;">&nbsp;</td></tr></table>
+                                    <td class="me-shadow" height="8" style="height: 8px; background-color: #c2c2c6; font-size: 0; line-height: 0;">
+                                        <table role="presentation" class="me-bg" cellspacing="0" cellpadding="0" border="0" width="8" style="width: 8px; background-color: #f8f8ff;"><tr><td height="8" style="height: 8px; font-size: 0; line-height: 0;">&nbsp;</td></tr></table>
                                     </td>
-                                    <td width="8" height="8" style="width: 8px; height: 8px; background-color: #c2c2c6; font-size: 0; line-height: 0;">&nbsp;</td>
+                                    <td class="me-shadow" width="8" height="8" style="width: 8px; height: 8px; background-color: #c2c2c6; font-size: 0; line-height: 0;">&nbsp;</td>
                                 </tr>
                             </table>
                         </td>
@@ -127,7 +144,7 @@
                     <!-- Footer note -->
                     <tr>
                         <td align="center" style="padding: 24px 20px 0 20px;">
-                            <p style="margin: 0; font-family: 'Poppins', Arial, Helvetica, sans-serif; font-size: 12px; line-height: 1.5; font-weight: 300; color: #303030; text-align: center;">This is an automated reply.</p>
+                            <p class="me-text" style="margin: 0; font-family: 'Poppins', Arial, Helvetica, sans-serif; font-size: 12px; line-height: 1.5; font-weight: 300; color: #303030; text-align: center;">This is an automated reply.</p>
                         </td>
                     </tr>
 

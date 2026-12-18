@@ -96,6 +96,35 @@ test('branded template falls back to web-safe fonts wherever it uses Poppins', (
   }
 });
 
+test('branded template only adds dark mode and small-screen rules on top of inline styles', () => {
+  const html = readTemplate('gmail-response');
+  const styles = html.match(/<style>([\s\S]*?)<\/style>/g);
+  assert.equal(styles.length, 1);
+  // Collect the top-level selectors and at-rules of the style block.
+  const css = styles[0].replace(/<\/?style>/g, '');
+  const topLevel = [];
+  let depth = 0;
+  let text = '';
+  for (const ch of css) {
+    if (ch === '{') {
+      if (depth === 0) topLevel.push(text.trim());
+      depth += 1;
+      text = '';
+    } else if (ch === '}') {
+      depth -= 1;
+      text = '';
+    } else if (depth === 0) {
+      text += ch;
+    }
+  }
+  assert.deepEqual(topLevel, [':root', '@media (max-width: 600px)', '@media (prefers-color-scheme: dark)']);
+  assert.match(html, /<meta name="color-scheme" content="light dark">/);
+  for (const cls of ['me-bg', 'me-block', 'me-shadow', 'me-line', 'me-text']) {
+    assert.ok(html.includes('class="' + cls), 'dark mode class ' + cls + ' is unused');
+  }
+  assert.match(styles[0], /\.me-bg \{ background-color: #1e1e1e !important; \}/);
+});
+
 test('compatible template sizes the logo for Outlook from LOGO_MAX_WIDTH', () => {
   const config = domain.parseConfig({ COMPANY_LOGO_URL: 'https://example.com/logo.png', LOGO_MAX_WIDTH: '120px' });
   const output = domain.renderTemplate(readTemplate('gmail-response-compatible'),

@@ -115,12 +115,13 @@ Design: the Marketing Engineers company design system, adapted to what email cli
 - Shadow drawn as solid `#c2c2c6` (the 45% gray on the page) in table cells; Gmail and Outlook drop `box-shadow` and alpha.
 - Body 14px Poppins Light (Arial in the compatible template), small bold headings, sentence case, left-aligned.
 - `#e9b44c` only for the website link underline and the "Urgent" badge, with `#202020` text.
+- Dark mode (branded template, clients that honour `prefers-color-scheme` such as Apple Mail): `#1e1e1e` page, `#a0a0a0` borders, `#f2f2f2` text. Gmail applies its own inversion instead.
 - `npm test` rejects colours and fonts outside this palette.
 
 ### Security
 - URLs must be `https://`; anything else is rejected.
 - All values are HTML-escaped before insertion.
-- Inline CSS only, no JavaScript, no tracking pixels. External resources: the logo URL and, in `gmail-response.html`, the Google Fonts stylesheet.
+- Inline CSS, plus one `<style>` block in `gmail-response.html` for dark mode and narrow screens; clients that drop it show the light layout. No JavaScript, no tracking pixels. External resources: the logo URL and, in `gmail-response.html`, the Google Fonts stylesheet.
 
 ## Architecture
 The script is split into a thin **adapter** that talks to Google and a **pure core** that holds all decisions. The core never calls Google services or reads the clock: every input arrives as an argument, so Node can test it without a Google account.
