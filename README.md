@@ -9,6 +9,7 @@ This Google Apps Script can be used to automatically set your Gmail vacation res
 - [Setup & Installation](#-setup--installation)
 - [Usage](#-usage)
 - [Configuration](#️-configuration)
+- [Architecture](#️-architecture)
 - [For Developers](#-for-developers)
 - [Contributing](#-contributing)
 - [License](#-license)
@@ -328,6 +329,60 @@ The template automatically adapts to mobile devices with:
 - No JavaScript or external scripts (email clients block these)
 - All styling is inline for maximum compatibility
 - No tracking pixels; the only external resources are your logo URL and, in `gmail-response.html`, the Google Fonts stylesheet
+
+***
+
+## 🏗️ Architecture
+The script is split into a thin **adapter** that talks to Google and a **pure core** that holds all decisions. The core never calls Google services or reads the clock: every input arrives as an argument, so Node can test it without a Google account.
+
+### Files
+| File | Role | Talks to Google? |
+|------|------|------------------|
+| `Code.gs` | Adapter and entry points (`turnOnVacationResponder`, `turnOffVacationResponder`). Reads Script Properties, the current time and the script time zone, calls the core, writes the result to Gmail. | Yes |
+| `Domain.gs` | Pure core: settings validation, schedule math, template selection and HTML rendering. | No |
+| `gmail-response.html`, `gmail-response-compatible.html` | Email templates with `{{placeholders}}` and `{{#key}}...{{/key}}` blocks. | No |
+| `appsscript.json.template` | Manifest: V8 runtime, time zone, Gmail advanced service. | n/a |
+| `test/*.test.js` | `node --test` suites; not pushed to Apps Script (`.claspignore`). | No |
+
+### Core functions (`Domain.gs`)
+| Function | Responsibility |
+|----------|----------------|
+| `parseConfig(props)` | Turns raw Script Properties into a checked, frozen config. Missing keys get defaults, invalid values throw. |
+| `selectTemplate(name)` | Allows only the shipped template names. |
+| `computeSchedule(nowMs, daysActive)` | Start and end time in epoch milliseconds. |
+| `addCalendarDays(isoDate, days)` | Calendar-day math on `yyyy-MM-dd`, immune to daylight saving changes. |
+| `needsUpdate(current, schedule, toleranceMs)` | Decides whether Gmail's responder must be rewritten. |
+| `buildTemplateVariables(config, backToWorkDate)` | Maps config to template placeholders. |
+| `renderTemplate(html, variables)` | Keeps or drops `{{#key}}` blocks, HTML-escapes values, rejects unknown placeholders. |
+
+### What happens on `turnOnVacationResponder`
+```mermaid
+flowchart TD
+    A[Trigger or manual run] --> B["Read Script Properties<br/>(Code.gs)"]
+    B --> C["parseConfig<br/>(Domain.gs)"]
+    C --> D["computeSchedule with Date.now()"]
+    D --> E["Read current responder from Gmail<br/>(Code.gs)"]
+    E --> F{"needsUpdate?"}
+    F -- no --> G[Log and stop]
+    F -- yes --> H["Format end date in script time zone<br/>(Code.gs)"]
+    H --> I["addCalendarDays: return day"]
+    I --> J["Load selected HTML template<br/>(Code.gs)"]
+    J --> K["buildTemplateVariables + renderTemplate"]
+    K --> L["Write responder to Gmail<br/>(Code.gs)"]
+```
+
+Errors (such as an invalid setting) are logged and rethrown, so a failing trigger shows up in Google's failure notifications.
+
+### Tests
+| Suite | Covers |
+|-------|--------|
+| `test/schedule.test.js` | `computeSchedule`, `addCalendarDays`, `needsUpdate`, including both DST changes |
+| `test/config.test.js` | `parseConfig`, `selectTemplate`: defaults and rejected values |
+| `test/render.test.js` | `escapeHtml`, `renderTemplate`: escaping, `$` handling, blocks |
+| `test/templates.test.js` | Both real templates render fully and use the same placeholders |
+| `test/adapter.test.js` | `Code.gs` + `Domain.gs` together against fake Apps Script services |
+
+Run them with `npm test`. Apps Script loads all `.gs` files into one shared scope, so `Code.gs` calls the `Domain.gs` functions directly; the guarded `module.exports` at the end of `Domain.gs` only exists for Node.
 
 ***
 
