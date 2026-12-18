@@ -69,6 +69,7 @@ Apps Script editor → **Project Settings** → **Script Properties**. All keys 
 | `CUSTOM_MESSAGE` | `I'm currently out of office with limited access to email.` | Any text. |
 | `LOGO_MAX_WIDTH` | `200px` | `1`–`600`, optional `px` suffix. |
 | `LOGO_ALT_TEXT` | `Company Logo` | Any text; shown when images are blocked. |
+| `FONT_STYLESHEET_URL` | empty | `https://` URL of a stylesheet with `@font-face` rules for Poppins 300/400/700, e.g. self-hosted on your website. Font files need an `Access-Control-Allow-Origin` header. Branded template only. Empty: Arial, no web-font request. |
 
 **Upgrading from a version with a `CONFIG` object in `Code.gs`:** copy those values into Script Properties before replacing the code, or the next run sends the defaults (e.g. `Your Name`).
 
@@ -105,10 +106,10 @@ Unset keys keep their defaults; unset `COMPANY_LOGO_URL` and `PHONE_NUMBER` remo
 
 ### Templates
 Selected with `TEMPLATE_NAME`:
-- `gmail-response.html` (default): branded layout, Poppins via Google Fonts with system-font fallback.
+- `gmail-response.html` (default): branded layout; Poppins from `FONT_STYLESHEET_URL`, Arial/Helvetica when unset or blocked. Gmail and Outlook do not load web fonts; Apple Mail and iOS Mail do.
 - `gmail-response-compatible.html`: same design as a table layout with Arial/Helvetica, `bgcolor` attributes and no external resources; for clients with limited CSS support such as Outlook desktop.
 
-Placeholders are `{{name}}`; `{{#name}}...{{/name}}` is rendered only when `name` is non-empty, so unset sections are absent from the HTML rather than hidden with CSS (which Outlook ignores). Both templates must use the same placeholders; `npm test` enforces this.
+Placeholders are `{{name}}`; `{{#name}}...{{/name}}` is rendered only when `name` is non-empty, so unset sections are absent from the HTML rather than hidden with CSS (which Outlook ignores). Both templates must use the same placeholders, except `fontStylesheetUrl` (branded only); `npm test` enforces this.
 
 Design: the Marketing Engineers company design system, adapted to what email clients render.
 - Square blocks on `#f8f8ff` with a 3px `#303030` border and an 8px hard offset shadow, joined by 20px × 3px connectors: title block, message block (message, return date, signature), optional urgent block.
@@ -121,7 +122,7 @@ Design: the Marketing Engineers company design system, adapted to what email cli
 ### Security
 - URLs must be `https://`; anything else is rejected.
 - All values are HTML-escaped before insertion.
-- Inline CSS, plus one `<style>` block in `gmail-response.html` for dark mode and narrow screens; clients that drop it show the light layout. No JavaScript, no tracking pixels. External resources: the logo URL and, in `gmail-response.html`, the Google Fonts stylesheet.
+- Inline CSS, plus one `<style>` block in `gmail-response.html` for dark mode and narrow screens; clients that drop it show the light layout. No JavaScript, no tracking pixels. External resources: the logo URL and, in `gmail-response.html`, `FONT_STYLESHEET_URL`. No Google Fonts request.
 
 ## Architecture
 The script is split into a thin **adapter** that talks to Google and a **pure core** that holds all decisions. The core never calls Google services or reads the clock: every input arrives as an argument, so Node can test it without a Google account.

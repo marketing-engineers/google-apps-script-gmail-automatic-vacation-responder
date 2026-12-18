@@ -23,7 +23,8 @@ const FULL_PROPS = Object.freeze({
   WEBSITE_URL: 'https://example.com',
   CUSTOM_MESSAGE: 'I am at a conference.',
   LOGO_MAX_WIDTH: '150px',
-  LOGO_ALT_TEXT: 'Example Corp logo'
+  LOGO_ALT_TEXT: 'Example Corp logo',
+  FONT_STYLESHEET_URL: 'https://example.com/fonts/email-fonts.css'
 });
 
 function readTemplate(name) {
@@ -133,7 +134,21 @@ test('compatible template sizes the logo for Outlook from LOGO_MAX_WIDTH', () =>
   assert.doesNotMatch(output, /width="200"/);
 });
 
+// The web font stylesheet is the one branded-only placeholder: the compatible
+// template loads nothing external by design.
+const BRANDED_ONLY_PLACEHOLDERS = ['{{#fontStylesheetUrl}}', '{{/fontStylesheetUrl}}', '{{fontStylesheetUrl}}'];
+
 test('both templates use the same placeholders', () => {
-  const tokens = (name) => [...new Set(readTemplate(name).match(/\{\{[^}]*\}\}/g))].sort();
+  const tokens = (name) => [...new Set(readTemplate(name).match(/\{\{[^}]*\}\}/g))]
+    .filter((token) => !BRANDED_ONLY_PLACEHOLDERS.includes(token)).sort();
   assert.deepEqual(tokens('gmail-response'), tokens('gmail-response-compatible'));
+});
+
+test('branded template loads web fonts only from FONT_STYLESHEET_URL', () => {
+  const render = (props) => domain.renderTemplate(readTemplate('gmail-response'),
+    domain.buildTemplateVariables(domain.parseConfig(props), '2026-01-19'));
+  assert.match(render(FULL_PROPS), /<link href="https:\/\/example\.com\/fonts\/email-fonts\.css" rel="stylesheet">/);
+  const withoutFonts = render({});
+  assert.doesNotMatch(withoutFonts, /<link/);
+  assert.doesNotMatch(readTemplate('gmail-response'), /fonts\.googleapis\.com/);
 });

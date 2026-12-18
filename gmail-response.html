@@ -6,7 +6,8 @@
     <meta name="color-scheme" content="light dark">
     <meta name="supported-color-schemes" content="light dark">
     <title>Out of Office</title>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;700&display=swap" rel="stylesheet">
+    <!-- Web font stylesheet (only rendered when FONT_STYLESHEET_URL is set; Arial is used otherwise) -->
+    {{#fontStylesheetUrl}}<link href="{{fontStylesheetUrl}}" rel="stylesheet">{{/fontStylesheetUrl}}
     <!-- Progressive enhancement only: every style below also exists inline. Clients that strip this block keep the light layout. -->
     <style>
         :root { color-scheme: light dark; supported-color-schemes: light dark; }

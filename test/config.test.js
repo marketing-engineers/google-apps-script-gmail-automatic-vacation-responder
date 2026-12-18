@@ -19,7 +19,8 @@ const FULL_PROPS = Object.freeze({
   WEBSITE_URL: 'https://example.com',
   CUSTOM_MESSAGE: 'I am at a conference.',
   LOGO_MAX_WIDTH: '150px',
-  LOGO_ALT_TEXT: 'Example Corp logo'
+  LOGO_ALT_TEXT: 'Example Corp logo',
+  FONT_STYLESHEET_URL: 'https://example.com/fonts/email-fonts.css'
 });
 
 test('parseConfig falls back to generic defaults for missing or blank keys', () => {
@@ -38,7 +39,8 @@ test('parseConfig falls back to generic defaults for missing or blank keys', () 
       websiteUrl: '',
       outOfOfficeMessage: domain.DEFAULT_OUT_OF_OFFICE_MESSAGE,
       logoMaxWidthPx: 200,
-      logoAltText: 'Company Logo'
+      logoAltText: 'Company Logo',
+      fontStylesheetUrl: ''
     });
     assert.ok(Object.isFrozen(config));
   }
@@ -58,6 +60,7 @@ test('parseConfig reads and trims every supported Script Property', () => {
   assert.equal(config.websiteUrl, 'https://example.com');
   assert.equal(config.outOfOfficeMessage, 'I am at a conference.');
   assert.equal(config.logoMaxWidthPx, 150);
+  assert.equal(config.fontStylesheetUrl, 'https://example.com/fonts/email-fonts.css');
   assert.equal(config.logoAltText, 'Example Corp logo');
 });
 
@@ -83,6 +86,8 @@ test('parseConfig rejects invalid values instead of guessing', () => {
     [{ COMPANY_LOGO_URL: 'javascript:alert(1)' }, /COMPANY_LOGO_URL/],
     [{ WEBSITE_URL: 'https://example.com/" onmouseover="x' }, /WEBSITE_URL/],
     [{ WEBSITE_URL: 'example.com' }, /WEBSITE_URL/],
+    [{ FONT_STYLESHEET_URL: 'http://example.com/fonts.css' }, /FONT_STYLESHEET_URL/],
+    [{ FONT_STYLESHEET_URL: 'https://example.com/a.css" onload="x' }, /FONT_STYLESHEET_URL/],
     [{ LOGO_MAX_WIDTH: '50%' }, /LOGO_MAX_WIDTH/],
     [{ LOGO_MAX_WIDTH: '0px' }, /LOGO_MAX_WIDTH/],
     [{ LOGO_MAX_WIDTH: '601px' }, /LOGO_MAX_WIDTH/],
