@@ -37,7 +37,7 @@ for (const templateName of domain.TEMPLATE_NAMES) {
     const output = domain.renderTemplate(readTemplate(templateName),
       domain.buildTemplateVariables(config, '2026-01-19'));
     assert.doesNotMatch(output, /\{\{|\}\}/);
-    assert.match(output, /<a href="https:\/\/example\.com"[^>]*>\s*<img src="https:\/\/example\.com\/assets\/logo\.png"/);
+    assert.match(output, /<a href="https:\/\/example\.com"[^>]*>\s*<img [^>]*src="https:\/\/example\.com\/assets\/logo\.png"/);
     assert.match(output, /max-width: 150px;/);
     assert.match(output, /I will be back on 2026-01-19/);
     assert.match(output, /For urgent matters/);
@@ -65,7 +65,7 @@ for (const templateName of domain.TEMPLATE_NAMES) {
     const config = domain.parseConfig({ COMPANY_LOGO_URL: 'https://example.com/logo.png' });
     const output = domain.renderTemplate(readTemplate(templateName),
       domain.buildTemplateVariables(config, '2026-01-19'));
-    assert.match(output, /<img src="https:\/\/example\.com\/logo\.png"/);
+    assert.match(output, /<img [^>]*src="https:\/\/example\.com\/logo\.png"/);
     assert.doesNotMatch(output, /<a /);
   });
 
@@ -124,6 +124,7 @@ test('branded template only adds dark mode and small-screen rules on top of inli
     assert.ok(html.includes('class="' + cls), 'dark mode class ' + cls + ' is unused');
   }
   assert.match(styles[0], /\.me-bg \{ background-color: #1e1e1e !important; \}/);
+  assert.match(html, /<img class="me-text" src="\{\{companyLogoUrl\}\}"/, 'logo alt text must turn light in dark mode');
 });
 
 test('compatible template sizes the logo for Outlook from LOGO_MAX_WIDTH', () => {
