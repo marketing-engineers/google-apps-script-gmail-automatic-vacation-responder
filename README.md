@@ -94,8 +94,9 @@ Apps Script editor → **Project Settings** → **Script Properties**. All keys 
 | `COMPANY_LOGO_URL` | empty | `https://` URL (PNG/JPG). Empty: no logo. |
 | `COMPANY_NAME` | `Your Company Name` | Any text. |
 | `YOUR_NAME` | `Your Name` | Any text. |
-| `PHONE_NUMBER` | empty | Any text. Empty: no urgent-contact box. |
-| `WEBSITE_URL` | empty | `https://` URL for the logo link and the signature link. Empty: no links. |
+| `PHONE_NUMBER` | empty | Any text, shown as a plain line in the signature under the company name (no call to action). Empty: no phone line. |
+| `URGENT_EMAIL` | empty | Plain email address (e.g. a colleague or shared inbox) shown as "For urgent matters, please email ...". Empty: no urgent-contact line. |
+| `WEBSITE_URL` | empty | `https://` URL the logo links to. No effect without `COMPANY_LOGO_URL`. Empty: logo without link. |
 | `CUSTOM_MESSAGE` | `I'm currently out of office with limited access to email.` | Any text. |
 | `LOGO_MAX_WIDTH` | `200px` | `1`–`600`, optional `px` suffix. |
 | `LOGO_ALT_TEXT` | `Company Logo` | Any text; shown when images are blocked. |
@@ -104,24 +105,26 @@ Apps Script editor → **Project Settings** → **Script Properties**. All keys 
 **Upgrading from a version with a `CONFIG` object in `Code.gs`:** copy those values into Script Properties before replacing the code, or the next run sends the defaults (e.g. `Your Name`).
 
 ### Timing
-`endTime = runTime + DAYS_ACTIVE × 24h`. The email shows the calendar day after `endTime` in the script time zone (DST-safe). Dates count from the run, not from the start of your absence, so pick `DAYS_ACTIVE` such that the day after `endTime` is your first working day.
+`endTime = runTime + DAYS_ACTIVE × 24h`. The email shows the day of `endTime` if it is before 12:00 in the script time zone, otherwise the next calendar day (DST-safe). It is written as `Monday, December 21` when it is at most 7 calendar days after the run date, otherwise as `December 21`, so a weekday is never read as an earlier one and no regional numeric format is used. Dates count from the run, not from the start of your absence, so pick `DAYS_ACTIVE` such that this rule yields your first working day.
 
 | Run | `DAYS_ACTIVE` | Responder ends | Return date shown |
 |-----|---------------|----------------|-------------------|
 | Thu 18:00 | `3` | Sun 18:00 | Mon |
-| Thu 18:00 | `3.5` | Mon 06:00 | Tue |
+| Thu 18:00 | `3.5` | Mon 06:00 | Mon |
+| Fri 21:00 | `2.5` | Mon 09:00 | Mon |
+| Fri 21:00 | `3.5` | Tue 09:00 | Tue |
 | Fri 18:00 | `5` | Wed 18:00 | Thu |
 
 | Symptom | Cause / fix |
 |---------|-------------|
 | Wrong return date | `DAYS_ACTIVE` counts from the run time; recount from the trigger time. |
-| Auto-replies on the return day | `endTime` falls within working hours; lower `DAYS_ACTIVE` by 0.5. |
+| Auto-replies on the morning of the return day | `endTime` is after the start of your working day; lower `DAYS_ACTIVE` so it ends earlier that morning. |
 | Times off by hours | Check the time zone in Project Settings (`timeZone` in `appsscript.json`). |
 
 ### Logo
 - `COMPANY_LOGO_URL`: public `https://` URL, PNG or JPG (Gmail and Outlook do not render SVG), ideally under 100 KB.
 - `LOGO_MAX_WIDTH`: display width in px; the compatible template also sets it as the `width` attribute for Outlook.
-- `WEBSITE_URL` set: the logo links to it and the signature shows it as a link. Unset: plain image, no signature link.
+- `WEBSITE_URL` set: the logo links to it. Unset: plain image. The signature never shows the website.
 - Logo not shown: open the URL in a private browser window; it must load without authentication.
 
 ### Example
@@ -130,9 +133,10 @@ COMPANY_LOGO_URL = https://example.com/logo.png
 COMPANY_NAME     = Example Corp
 YOUR_NAME        = Jane Doe
 PHONE_NUMBER     = +1 555 010 0199
+URGENT_EMAIL     = urgent@example.com
 WEBSITE_URL      = https://example.com
 ```
-Unset keys keep their defaults; unset `COMPANY_LOGO_URL` and `PHONE_NUMBER` remove the logo and the urgent-contact box from the email.
+Unset keys keep their defaults; unset `COMPANY_LOGO_URL` and `URGENT_EMAIL` remove the logo and the urgent-contact line from the email.
 
 ### Templates
 Selected with `TEMPLATE_NAME`:
@@ -142,10 +146,10 @@ Selected with `TEMPLATE_NAME`:
 Placeholders are `{{name}}`; `{{#name}}...{{/name}}` is rendered only when `name` is non-empty, so unset sections are absent from the HTML rather than hidden with CSS (which Outlook ignores). Both templates must use the same placeholders, except `fontStylesheetUrl` (branded only); `npm test` enforces this.
 
 Design: the Marketing Engineers company design system, adapted to what email clients render.
-- Square blocks on `#f8f8ff` with a 3px `#303030` border and an 8px hard offset shadow, joined by 20px × 3px connectors: title block, message block (message, return date, signature), optional urgent block.
+- Square blocks on `#f8f8ff` with a 3px `#303030` border and an 8px hard offset shadow, joined by a 20px × 3px connector that starts at the title block's border and runs over its shadow: title block and message block (message, return date, optional urgent-contact line, signature). The signature is body size: closing line, then name (bold), company and optional phone number as one block, no divider. The website is reachable through the logo link only.
 - Shadow drawn as solid `#c2c2c6` (the 45% gray on the page) in table cells; Gmail and Outlook drop `box-shadow` and alpha.
 - Body 14px Poppins Light (Arial in the compatible template), small bold headings, sentence case, left-aligned.
-- `#e9b44c` only for the website link underline and the "Urgent" badge, with `#202020` text.
+- `#e9b44c` only as the underline of the urgent-contact link.
 - Dark mode (branded template, clients that honour `prefers-color-scheme` such as Apple Mail): `#1e1e1e` page, `#a0a0a0` borders, `#f2f2f2` text. Gmail applies its own inversion instead.
 - `npm test` rejects colours and fonts outside this palette.
 
@@ -172,7 +176,9 @@ The script is split into a thin **adapter** that talks to Google and a **pure co
 | `parseConfig(props)` | Turns raw Script Properties into a checked, frozen config. Missing keys get defaults, invalid values throw. |
 | `selectTemplate(name)` | Allows only the shipped template names. |
 | `computeSchedule(nowMs, daysActive)` | Start and end time in epoch milliseconds. |
+| `computeBackToWorkDate(endDateTime)` | Return day from the local end time: same day before 12:00, else the next day. |
 | `addCalendarDays(isoDate, days)` | Calendar-day math on `yyyy-MM-dd`, immune to daylight saving changes. |
+| `formatBackToWorkDate(startDate, backToWorkDate)` | Writes the return date in words; names the weekday only up to 7 days after the start date. |
 | `needsUpdate(current, schedule, toleranceMs)` | Decides whether Gmail's responder must be rewritten. |
 | `buildTemplateVariables(config, backToWorkDate)` | Maps config to template placeholders. |
 | `renderTemplate(html, variables)` | Keeps or drops `{{#key}}` blocks, HTML-escapes values, rejects unknown placeholders. |
@@ -186,8 +192,8 @@ flowchart TD
     D --> E["Read current responder from Gmail<br/>(Code.gs)"]
     E --> F{"needsUpdate?"}
     F -- no --> G[Log and stop]
-    F -- yes --> H["Format end date in script time zone<br/>(Code.gs)"]
-    H --> I["addCalendarDays: return day"]
+    F -- yes --> H["Format start and end date in script time zone<br/>(Code.gs)"]
+    H --> I["computeBackToWorkDate + formatBackToWorkDate: return day"]
     I --> J["Load selected HTML template<br/>(Code.gs)"]
     J --> K["buildTemplateVariables + renderTemplate"]
     K --> L["Write responder to Gmail<br/>(Code.gs)"]

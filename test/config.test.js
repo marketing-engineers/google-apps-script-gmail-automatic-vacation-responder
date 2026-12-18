@@ -16,6 +16,7 @@ const FULL_PROPS = Object.freeze({
   COMPANY_NAME: 'Example Corp',
   YOUR_NAME: 'Jane Doe',
   PHONE_NUMBER: '+1 555 010 0199',
+  URGENT_EMAIL: 'urgent@example.com',
   WEBSITE_URL: 'https://example.com',
   CUSTOM_MESSAGE: 'I am at a conference.',
   LOGO_MAX_WIDTH: '150px',
@@ -36,6 +37,7 @@ test('parseConfig falls back to generic defaults for missing or blank keys', () 
       companyName: 'Your Company Name',
       yourName: 'Your Name',
       phoneNumber: '',
+      urgentEmail: '',
       websiteUrl: '',
       outOfOfficeMessage: domain.DEFAULT_OUT_OF_OFFICE_MESSAGE,
       logoMaxWidthPx: 200,
@@ -57,6 +59,7 @@ test('parseConfig reads and trims every supported Script Property', () => {
   assert.equal(config.companyName, 'Example Corp');
   assert.equal(config.yourName, 'Jane Doe');
   assert.equal(config.phoneNumber, '+1 555 010 0199');
+  assert.equal(config.urgentEmail, 'urgent@example.com');
   assert.equal(config.websiteUrl, 'https://example.com');
   assert.equal(config.outOfOfficeMessage, 'I am at a conference.');
   assert.equal(config.logoMaxWidthPx, 150);
@@ -88,6 +91,11 @@ test('parseConfig rejects invalid values instead of guessing', () => {
     [{ WEBSITE_URL: 'example.com' }, /WEBSITE_URL/],
     [{ FONT_STYLESHEET_URL: 'http://example.com/fonts.css' }, /FONT_STYLESHEET_URL/],
     [{ FONT_STYLESHEET_URL: 'https://example.com/a.css" onload="x' }, /FONT_STYLESHEET_URL/],
+    [{ URGENT_EMAIL: 'urgent' }, /URGENT_EMAIL/],
+    [{ URGENT_EMAIL: 'Jane Doe <urgent@example.com>' }, /URGENT_EMAIL/],
+    [{ URGENT_EMAIL: 'urgent@example.com?subject=x' }, /URGENT_EMAIL/],
+    [{ URGENT_EMAIL: 'urgent@example.com" onclick="x' }, /URGENT_EMAIL/],
+    [{ URGENT_EMAIL: 'mailto:urgent@example.com' }, /URGENT_EMAIL/],
     [{ LOGO_MAX_WIDTH: '50%' }, /LOGO_MAX_WIDTH/],
     [{ LOGO_MAX_WIDTH: '0px' }, /LOGO_MAX_WIDTH/],
     [{ LOGO_MAX_WIDTH: '601px' }, /LOGO_MAX_WIDTH/],

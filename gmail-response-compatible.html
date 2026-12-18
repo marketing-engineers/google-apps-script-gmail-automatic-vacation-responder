@@ -35,24 +35,33 @@
                                         <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="8" bgcolor="#f8f8ff" style="mso-table-lspace: 0pt; mso-table-rspace: 0pt; width: 8px; background-color: #f8f8ff;"><tr><td height="8" style="height: 8px; font-size: 0; line-height: 0;">&nbsp;</td></tr></table>
                                     </td>
                                 </tr>
+                                <!-- Bottom shadow, with the connector drawn on top of it from the block's bottom edge -->
                                 <tr>
-                                    <td height="8" bgcolor="#c2c2c6" style="height: 8px; background-color: #c2c2c6; font-size: 0; line-height: 0;">
-                                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="8" bgcolor="#f8f8ff" style="mso-table-lspace: 0pt; mso-table-rspace: 0pt; width: 8px; background-color: #f8f8ff;"><tr><td height="8" style="height: 8px; font-size: 0; line-height: 0;">&nbsp;</td></tr></table>
+                                    <td height="8" style="height: 8px; font-size: 0; line-height: 0;">
+                                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="mso-table-lspace: 0pt; mso-table-rspace: 0pt; width: 100%;">
+                                            <tr>
+                                                <td width="50%" height="8" bgcolor="#c2c2c6" style="height: 8px; background-color: #c2c2c6; font-size: 0; line-height: 0;">
+                                                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="8" bgcolor="#f8f8ff" style="mso-table-lspace: 0pt; mso-table-rspace: 0pt; width: 8px; background-color: #f8f8ff;"><tr><td height="8" style="height: 8px; font-size: 0; line-height: 0;">&nbsp;</td></tr></table>
+                                                </td>
+                                                <td width="3" height="8" bgcolor="#303030" style="width: 3px; height: 8px; background-color: #303030; font-size: 0; line-height: 0;"><table role="presentation" cellspacing="0" cellpadding="0" border="0" width="3" style="mso-table-lspace: 0pt; mso-table-rspace: 0pt; width: 3px;"><tr><td height="8" style="height: 8px; font-size: 0; line-height: 0;">&nbsp;</td></tr></table></td>
+                                                <td width="50%" height="8" bgcolor="#c2c2c6" style="height: 8px; background-color: #c2c2c6; font-size: 0; line-height: 0;">&nbsp;</td>
+                                            </tr>
+                                        </table>
                                     </td>
                                     <td width="8" height="8" bgcolor="#c2c2c6" style="width: 8px; height: 8px; background-color: #c2c2c6; font-size: 0; line-height: 0;">&nbsp;</td>
+                                </tr>
+                                <!-- Connector to the message block, centred on the title block -->
+                                <tr>
+                                    <td align="center" style="font-size: 0; line-height: 0;">
+                                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="3" style="mso-table-lspace: 0pt; mso-table-rspace: 0pt; width: 3px;"><tr><td width="3" height="12" bgcolor="#303030" style="width: 3px; height: 12px; background-color: #303030; font-size: 0; line-height: 0;">&nbsp;</td></tr></table>
+                                    </td>
+                                    <td width="8" style="width: 8px; font-size: 0; line-height: 0;">&nbsp;</td>
                                 </tr>
                             </table>
                         </td>
                     </tr>
 
-                    <!-- Connector -->
-                    <tr>
-                        <td align="center" style="font-size: 0; line-height: 0;">
-                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="3" style="mso-table-lspace: 0pt; mso-table-rspace: 0pt; width: 3px;"><tr><td width="3" height="20" bgcolor="#303030" style="width: 3px; height: 20px; background-color: #303030; font-size: 0; line-height: 0;">&nbsp;</td></tr></table>
-                        </td>
-                    </tr>
-
-                    <!-- Message block: message, return date and signature -->
+                    <!-- Message block: message, return date, urgent contact and signature -->
                     <tr>
                         <td>
                             <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="mso-table-lspace: 0pt; mso-table-rspace: 0pt; width: 100%;">
@@ -62,17 +71,13 @@
 
                                         <h2 style="margin: 0; padding: 0 0 20px 0; font-family: Arial, Helvetica, sans-serif; font-size: 16px; line-height: 22px; font-weight: bold; color: #303030; text-align: left;">I will be back on {{backToWorkDate}}</h2>
 
-                                        <!-- Signature, divided from the message by a 2px rule -->
-                                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="mso-table-lspace: 0pt; mso-table-rspace: 0pt; width: 100%;">
-                                            <tr>
-                                                <td style="border-top: 2px solid #303030; padding-top: 20px; text-align: left;">
-                                                    <p style="margin: 0; padding: 0 0 4px 0; font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 22px; font-weight: normal; color: #303030;">Best regards,</p>
-                                                    <p style="margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 16px; line-height: 22px; font-weight: bold; color: #303030;">{{yourName}}</p>
-                                                    <p style="margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 22px; font-weight: normal; color: #303030;">{{companyName}}</p>
-                                                    {{#websiteUrl}}<p style="margin: 8px 0 0 0; font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 22px; font-weight: normal;"><a href="{{websiteUrl}}" style="color: #303030; text-decoration: none; border-bottom: 2px solid #e9b44c;">{{websiteUrl}}</a></p>{{/websiteUrl}}
-                                                </td>
-                                            </tr>
-                                        </table>
+                                        {{#urgentEmail}}<p style="margin: 0; padding: 0 0 20px 0; font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 22px; font-weight: normal; color: #303030; text-align: left;">For urgent matters, please email <a href="mailto:{{urgentEmail}}" style="color: #303030; text-decoration: none; border-bottom: 2px solid #e9b44c;">{{urgentEmail}}</a>.</p>{{/urgentEmail}}
+
+                                        <!-- Signature: closing line, then name, company and phone as one tight block -->
+                                        <p style="margin: 0; padding: 0 0 8px 0; font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 22px; font-weight: normal; color: #303030; text-align: left;">Best regards,</p>
+                                        <p style="margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 22px; font-weight: bold; color: #303030; text-align: left;">{{yourName}}</p>
+                                        <p style="margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 22px; font-weight: normal; color: #303030; text-align: left;">{{companyName}}</p>
+                                        {{#phoneNumber}}<p style="margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 22px; font-weight: normal; color: #303030; text-align: left;">{{phoneNumber}}</p>{{/phoneNumber}}
                                     </td>
                                     <!-- Hard 8px offset shadow, built from table cells because Outlook and Gmail drop box-shadow -->
                                     <td width="8" valign="top" bgcolor="#c2c2c6" style="width: 8px; background-color: #c2c2c6;">
@@ -88,41 +93,6 @@
                             </table>
                         </td>
                     </tr>
-
-                    <!-- Urgent block (only rendered when PHONE_NUMBER is set) -->
-                    {{#phoneNumber}}
-                    <tr>
-                        <td align="center" style="font-size: 0; line-height: 0;">
-                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="3" style="mso-table-lspace: 0pt; mso-table-rspace: 0pt; width: 3px;"><tr><td width="3" height="20" bgcolor="#303030" style="width: 3px; height: 20px; background-color: #303030; font-size: 0; line-height: 0;">&nbsp;</td></tr></table>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td>
-                            <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="mso-table-lspace: 0pt; mso-table-rspace: 0pt; width: 100%;">
-                                <tr>
-                                    <td bgcolor="#f8f8ff" style="background-color: #f8f8ff; border: 3px solid #303030; padding: 20px; text-align: left;">
-                                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="mso-table-lspace: 0pt; mso-table-rspace: 0pt; margin: 0 0 12px 0;">
-                                            <tr>
-                                                <td bgcolor="#e9b44c" style="background-color: #e9b44c; border: 2px solid #303030; padding: 2px 8px; font-family: Arial, Helvetica, sans-serif; font-size: 12px; line-height: 17px; font-weight: bold; color: #202020;">Urgent</td>
-                                            </tr>
-                                        </table>
-                                        <p style="margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 22px; font-weight: normal; color: #303030;">For urgent matters, call me.</p>
-                                        <p style="margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 16px; line-height: 22px; font-weight: bold; color: #303030;">Phone: {{phoneNumber}}</p>
-                                    </td>
-                                    <td width="8" valign="top" bgcolor="#c2c2c6" style="width: 8px; background-color: #c2c2c6;">
-                                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="8" bgcolor="#f8f8ff" style="mso-table-lspace: 0pt; mso-table-rspace: 0pt; width: 8px; background-color: #f8f8ff;"><tr><td height="8" style="height: 8px; font-size: 0; line-height: 0;">&nbsp;</td></tr></table>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td height="8" bgcolor="#c2c2c6" style="height: 8px; background-color: #c2c2c6; font-size: 0; line-height: 0;">
-                                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="8" bgcolor="#f8f8ff" style="mso-table-lspace: 0pt; mso-table-rspace: 0pt; width: 8px; background-color: #f8f8ff;"><tr><td height="8" style="height: 8px; font-size: 0; line-height: 0;">&nbsp;</td></tr></table>
-                                    </td>
-                                    <td width="8" height="8" bgcolor="#c2c2c6" style="width: 8px; height: 8px; background-color: #c2c2c6; font-size: 0; line-height: 0;">&nbsp;</td>
-                                </tr>
-                            </table>
-                        </td>
-                    </tr>
-                    {{/phoneNumber}}
 
                     <!-- Footer note -->
                     <tr>

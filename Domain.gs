@@ -27,6 +27,7 @@ const CONFIG_DEFAULTS = Object.freeze({
   COMPANY_NAME: 'Your Company Name',
   YOUR_NAME: 'Your Name',
   PHONE_NUMBER: '',
+  URGENT_EMAIL: '',
   WEBSITE_URL: '',
   CUSTOM_MESSAGE: '',
   LOGO_MAX_WIDTH: '200px',
@@ -36,6 +37,19 @@ const CONFIG_DEFAULTS = Object.freeze({
 
 const MAX_DAYS_ACTIVE = 366;
 const MAX_LOGO_WIDTH_PX = 600;
+
+/**
+ * A responder that ends before this local hour means you are back that same
+ * day; one that ends at or after it means you are back the next day.
+ */
+const RETURN_CUTOFF_HOUR = 12;
+
+/** Largest gap in calendar days between start and return date that still names the weekday. */
+const WEEKDAY_MENTION_MAX_DAYS = 7;
+
+const WEEKDAY_NAMES = Object.freeze(['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']);
+const MONTH_NAMES = Object.freeze(['January', 'February', 'March', 'April', 'May', 'June', 'July',
+  'August', 'September', 'October', 'November', 'December']);
 
 /**
  * Returns the trimmed property value, or the default when it is missing or blank.
@@ -79,6 +93,21 @@ function parseHttpsUrl_(key, value) {
   }
   if (!/^https:\/\/[^\s"'<>`]+$/i.test(value)) {
     throw new Error(`${key} must be an https:// URL without spaces or quotes.`);
+  }
+  return value;
+}
+
+/**
+ * @param {string} key
+ * @param {string} value
+ * @returns {string} The address, or an empty string when unset.
+ */
+function parseEmailAddress_(key, value) {
+  if (value === '') {
+    return '';
+  }
+  if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/.test(value)) {
+    throw new Error(`${key} must be a plain email address such as name@example.com.`);
   }
   return value;
 }
@@ -128,6 +157,7 @@ function parseConfig(props) {
     companyName: readSetting_(source, 'COMPANY_NAME'),
     yourName: readSetting_(source, 'YOUR_NAME'),
     phoneNumber: readSetting_(source, 'PHONE_NUMBER'),
+    urgentEmail: parseEmailAddress_('URGENT_EMAIL', readSetting_(source, 'URGENT_EMAIL')),
     websiteUrl: parseHttpsUrl_('WEBSITE_URL', readSetting_(source, 'WEBSITE_URL')),
     outOfOfficeMessage: readSetting_(source, 'CUSTOM_MESSAGE') || DEFAULT_OUT_OF_OFFICE_MESSAGE,
     logoMaxWidthPx: logoMaxWidthPx,
@@ -156,6 +186,27 @@ function computeSchedule(nowMs, daysActive) {
 }
 
 /**
+ * Parses a `yyyy-MM-dd` calendar date into a UTC midnight Date.
+ * @param {string} isoDate
+ * @param {string} caller Function name used in error messages.
+ * @returns {Date}
+ */
+function parseIsoDate_(isoDate, caller) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
+  if (!match) {
+    throw new Error(`${caller} expects a yyyy-MM-dd date.`);
+  }
+  const year = Number(match[1]);
+  const month = Number(match[2]) - 1;
+  const day = Number(match[3]);
+  const date = new Date(Date.UTC(year, month, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month || date.getUTCDate() !== day) {
+    throw new Error(`${caller} received a date that does not exist.`);
+  }
+  return date;
+}
+
+/**
  * Adds calendar days to a `yyyy-MM-dd` date. Works on the calendar date
  * itself, so daylight saving changes can never skip or repeat a day.
  * @param {string} isoDate Date in `yyyy-MM-dd` form.
@@ -163,18 +214,55 @@ function computeSchedule(nowMs, daysActive) {
  * @returns {string} Date in `yyyy-MM-dd` form.
  */
 function addCalendarDays(isoDate, days) {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
-  if (!match || !Number.isInteger(days)) {
+  if (!Number.isInteger(days)) {
     throw new Error('addCalendarDays expects a yyyy-MM-dd date and a whole number of days.');
   }
-  const year = Number(match[1]);
-  const month = Number(match[2]) - 1;
-  const day = Number(match[3]);
-  const base = new Date(Date.UTC(year, month, day));
-  if (base.getUTCFullYear() !== year || base.getUTCMonth() !== month || base.getUTCDate() !== day) {
-    throw new Error('addCalendarDays received a date that does not exist.');
-  }
+  const base = parseIsoDate_(isoDate, 'addCalendarDays');
   return new Date(base.getTime() + days * MS_PER_DAY).toISOString().slice(0, 10);
+}
+
+/**
+ * Works out the first working day from the moment the responder switches off.
+ *
+ * Ending before RETURN_CUTOFF_HOUR (for example Tuesday 09:00) means you are
+ * back that day, because the responder stops replying that morning. Ending
+ * later (for example Sunday 18:00) means you are back the next day.
+ * @param {string} endDateTime Responder end in the script time zone, `yyyy-MM-dd HH:mm`.
+ * @returns {string} Return date in `yyyy-MM-dd` form.
+ */
+function computeBackToWorkDate(endDateTime) {
+  const match = /^(\d{4}-\d{2}-\d{2}) (\d{2}):(\d{2})$/.exec(endDateTime);
+  if (!match || Number(match[2]) > 23 || Number(match[3]) > 59) {
+    throw new Error('computeBackToWorkDate expects a yyyy-MM-dd HH:mm date and time.');
+  }
+  return addCalendarDays(match[1], Number(match[2]) < RETURN_CUTOFF_HOUR ? 0 : 1);
+}
+
+/**
+ * Formats the return date for the email without numeric date notation, which
+ * reads differently per region (12/01 vs 01/12).
+ *
+ * The weekday is named only when the return date is at most
+ * WEEKDAY_MENTION_MAX_DAYS calendar days after the start date. The email is
+ * fixed when the responder starts, so within that window the named weekday is
+ * always the first one of its kind after any day a reply is sent, and
+ * "Monday" can never be read as an earlier Monday.
+ * @param {string} startDate Responder start date, `yyyy-MM-dd` in the script time zone.
+ * @param {string} backToWorkDate Return date, `yyyy-MM-dd` in the script time zone.
+ * @returns {string} For example "Monday, December 21" or "January 4".
+ */
+function formatBackToWorkDate(startDate, backToWorkDate) {
+  const start = parseIsoDate_(startDate, 'formatBackToWorkDate');
+  const back = parseIsoDate_(backToWorkDate, 'formatBackToWorkDate');
+  const daysAhead = Math.round((back.getTime() - start.getTime()) / MS_PER_DAY);
+  // 0 is valid: a short morning run that ends before noon returns the same day.
+  if (daysAhead < 0) {
+    throw new Error('formatBackToWorkDate expects the return date on or after the start date.');
+  }
+  const monthDay = `${MONTH_NAMES[back.getUTCMonth()]} ${back.getUTCDate()}`;
+  return daysAhead <= WEEKDAY_MENTION_MAX_DAYS
+    ? `${WEEKDAY_NAMES[back.getUTCDay()]}, ${monthDay}`
+    : monthDay;
 }
 
 /**
@@ -206,6 +294,7 @@ function buildTemplateVariables(config, backToWorkDate) {
     companyName: config.companyName,
     yourName: config.yourName,
     phoneNumber: config.phoneNumber,
+    urgentEmail: config.urgentEmail,
     websiteUrl: config.websiteUrl,
     logoMaxWidth: String(config.logoMaxWidthPx),
     logoAltText: config.logoAltText,
@@ -284,7 +373,11 @@ if (typeof module !== 'undefined' && module.exports) {
     parseConfig: parseConfig,
     selectTemplate: selectTemplate,
     computeSchedule: computeSchedule,
+    WEEKDAY_MENTION_MAX_DAYS: WEEKDAY_MENTION_MAX_DAYS,
+    RETURN_CUTOFF_HOUR: RETURN_CUTOFF_HOUR,
     addCalendarDays: addCalendarDays,
+    computeBackToWorkDate: computeBackToWorkDate,
+    formatBackToWorkDate: formatBackToWorkDate,
     needsUpdate: needsUpdate,
     buildTemplateVariables: buildTemplateVariables,
     escapeHtml: escapeHtml,
