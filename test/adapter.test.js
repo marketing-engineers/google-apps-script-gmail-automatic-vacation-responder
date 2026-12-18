@@ -29,6 +29,11 @@ function loadScript({ props = {}, vacation = { enableAutoReply: false }, nowMs, 
     Session: { getScriptTimeZone: () => timeZone },
     Utilities: {
       formatDate: (date, zone, pattern) => {
+        if (pattern === 'XXX') {
+          const name = new Intl.DateTimeFormat('en-US', { timeZone: zone, timeZoneName: 'longOffset' })
+            .formatToParts(date).find((part) => part.type === 'timeZoneName').value;
+          return name === 'GMT' ? 'Z' : name.replace('GMT', '');
+        }
         const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
           timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit',
           hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
@@ -84,7 +89,8 @@ test('turnOnVacationResponder writes the schedule, template and flags to Gmail',
   assert.equal(settings.restrictToContacts, false);
   assert.equal(settings.restrictToDomain, false);
   assert.equal(settings.startTime, String(nowMs));
-  assert.equal(settings.endTime, String(Date.UTC(2026, 0, 18, 17, 0, 0)));
+  // Sunday 18:00 means back Monday, so replies stop at the end of Sunday, Brussels time.
+  assert.equal(settings.endTime, String(Date.UTC(2026, 0, 18, 23, 0, 0) - 60 * 1000));
   assert.match(settings.responseBodyHtml, /DTD XHTML 1\.0 Transitional/);
   assert.match(settings.responseBodyHtml, /I will be back on Monday, January 19/);
   assert.match(settings.responseBodyHtml, /Back soon, \$&amp; friends\./);
@@ -117,8 +123,29 @@ test('turnOnVacationResponder shows the end day when the responder ends in the m
   const nowMs = Date.UTC(2026, 11, 18, 20, 0, 0);
   const { sandbox, updates } = loadScript({ nowMs, props: { DAYS_ACTIVE: '3.5' } });
   sandbox.turnOnVacationResponder();
-  assert.equal(updates[0].settings.endTime, String(Date.UTC(2026, 11, 22, 8, 0, 0)));
+  // Back Tuesday, so replies stop at the end of Monday 2026-12-21, Brussels time.
+  assert.equal(updates[0].settings.endTime, String(Date.UTC(2026, 11, 21, 23, 0, 0) - 60 * 1000));
   assert.match(updates[0].settings.responseBodyHtml, /I will be back on Tuesday, December 22</);
+});
+
+test('turnOnVacationResponder ends replies when the return day starts, so Gmail shows the last day away', () => {
+  // Friday 2026-12-18 21:00 in Brussels plus 2.2 days computes Monday 01:48.
+  const nowMs = Date.UTC(2026, 11, 18, 20, 0, 0);
+  const { sandbox, updates } = loadScript({ nowMs, props: { DAYS_ACTIVE: '2.2' } });
+  sandbox.turnOnVacationResponder();
+  const { settings } = updates[0];
+  assert.match(settings.responseBodyHtml, /I will be back on Monday, December 21</);
+  // Sunday 2026-12-20 23:59 in Brussels.
+  assert.equal(settings.endTime, String(Date.UTC(2026, 11, 20, 23, 0, 0) - 60 * 1000));
+  assert.equal(settings.startTime, String(nowMs));
+});
+
+test('turnOnVacationResponder aligns the end with midnight on a daylight saving day', () => {
+  // Friday 2026-03-27 21:00 in Brussels (UTC+1) plus 2.5 days: back Monday 2026-03-30, after clocks moved to UTC+2.
+  const nowMs = Date.UTC(2026, 2, 27, 20, 0, 0);
+  const { sandbox, updates } = loadScript({ nowMs, props: { DAYS_ACTIVE: '2.5' } });
+  sandbox.turnOnVacationResponder();
+  assert.equal(updates[0].settings.endTime, String(Date.UTC(2026, 2, 29, 22, 0, 0) - 60 * 1000));
 });
 
 test('turnOnVacationResponder handles a short morning responder that ends the same day', () => {
@@ -127,11 +154,14 @@ test('turnOnVacationResponder handles a short morning responder that ends the sa
   const { sandbox, updates } = loadScript({ nowMs, props: { DAYS_ACTIVE: '0.2' } });
   sandbox.turnOnVacationResponder();
   assert.match(updates[0].settings.responseBodyHtml, /I will be back on Friday, December 18</);
+  // No full day away: the computed end (10:48) is kept.
+  assert.equal(updates[0].settings.endTime, String(nowMs + Math.round(0.2 * 24 * MS_PER_HOUR)));
 });
 
 test('turnOnVacationResponder leaves a matching responder alone', () => {
   const nowMs = Date.UTC(2026, 0, 15, 17, 0, 0);
-  const endMs = Date.UTC(2026, 0, 19, 5, 0, 0);
+  // Thursday 18:00 + 3.5 days: back Monday, so the end of Sunday in Brussels.
+  const endMs = Date.UTC(2026, 0, 18, 23, 0, 0) - 60 * 1000;
   const { sandbox, updates, logs } = loadScript({
     nowMs: nowMs + 10 * 60 * 1000,
     vacation: { enableAutoReply: true, endTime: String(endMs) }

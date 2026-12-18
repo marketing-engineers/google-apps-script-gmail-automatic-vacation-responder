@@ -105,20 +105,22 @@ Apps Script editor → **Project Settings** → **Script Properties**. `COMPANY_
 **Upgrading from a version with a `CONFIG` object in `Code.gs`:** copy those values into Script Properties before replacing the code, or the next run sends the defaults (e.g. `Your Name`).
 
 ### Timing
-`endTime = runTime + DAYS_ACTIVE × 24h`. The email shows the day of `endTime` if it is before 12:00 in the script time zone, otherwise the next calendar day (DST-safe). It is written as `Monday, December 21` when it is at most 7 calendar days after the run date, otherwise as `December 21`, so a weekday is never read as an earlier one and no regional numeric format is used. Dates count from the run, not from the start of your absence, so pick `DAYS_ACTIVE` such that this rule yields your first working day.
+`DAYS_ACTIVE` picks the return day: `runTime + DAYS_ACTIVE × 24h` gives a computed end, and the return day is that day if the computed end is before 12:00 in the script time zone, otherwise the next calendar day. Gmail's `endTime` is then set to 23:59 on the day before the return day (script time zone, DST-safe; a full minute before midnight so second or minute rounding cannot move it into the return day), so auto-replies stop the evening before the date the email names and Gmail's settings page shows your last day away as **Last day**. A responder that returns on the day it starts keeps the computed end.
 
-| Run | `DAYS_ACTIVE` | Responder ends | Return date shown |
-|-----|---------------|----------------|-------------------|
-| Thu 18:00 | `3` | Sun 18:00 | Mon |
-| Thu 18:00 | `3.5` | Mon 06:00 | Mon |
-| Fri 21:00 | `2.5` | Mon 09:00 | Mon |
-| Fri 21:00 | `3.5` | Tue 09:00 | Tue |
-| Fri 18:00 | `5` | Wed 18:00 | Thu |
+The return day is written as `Monday, December 21` when it is at most 7 calendar days after the run date, otherwise as `December 21`, so a weekday is never read as an earlier one and no regional numeric format is used. Dates count from the run, not from the start of your absence.
+
+| Run | `DAYS_ACTIVE` | Computed end | Return date shown | Replies until (Gmail Last day) |
+|-----|---------------|--------------|-------------------|--------------------------------|
+| Thu 18:00 | `3` | Sun 18:00 | Mon | Sun 23:59 |
+| Thu 18:00 | `3.5` | Mon 06:00 | Mon | Sun 23:59 |
+| Fri 21:00 | `2.2` | Mon 01:48 | Mon | Sun 23:59 |
+| Fri 21:00 | `3.5` | Tue 09:00 | Tue | Mon 23:59 |
+| Fri 18:00 | `5` | Wed 18:00 | Thu | Wed 23:59 |
 
 | Symptom | Cause / fix |
 |---------|-------------|
 | Wrong return date | `DAYS_ACTIVE` counts from the run time; recount from the trigger time. |
-| Auto-replies on the morning of the return day | `endTime` is after the start of your working day; lower `DAYS_ACTIVE` so it ends earlier that morning. |
+| Gmail shows the return day as Last day | Responder was set by an older version; rerun `turnOffVacationResponder`, then `turnOnVacationResponder`. |
 | Times off by hours | Check the time zone in Project Settings (`timeZone` in `appsscript.json`). |
 
 ### Logo
@@ -176,6 +178,9 @@ The script is split into a thin **adapter** that talks to Google and a **pure co
 | `parseConfig(props)` | Turns raw Script Properties into a checked, frozen config. Missing keys get defaults, invalid values throw. |
 | `selectTemplate(name)` | Allows only the shipped template names. |
 | `computeSchedule(nowMs, daysActive)` | Start and end time in epoch milliseconds. |
+| `alignScheduleToReturnDay(schedule, returnDayStartMs)` | Ends the responder at 23:59 on the last day away. |
+| `localMidnightMs(isoDate, offsetMinutesAt)` | Epoch ms of local midnight, with the offset looked up at that instant (DST-safe). |
+| `parseUtcOffset(text)` | Reads `+01:00`/`Z` offsets from `Utilities.formatDate(..., 'XXX')`. |
 | `computeBackToWorkDate(endDateTime)` | Return day from the local end time: same day before 12:00, else the next day. |
 | `addCalendarDays(isoDate, days)` | Calendar-day math on `yyyy-MM-dd`, immune to daylight saving changes. |
 | `formatBackToWorkDate(startDate, backToWorkDate)` | Writes the return date in words; names the weekday only up to 7 days after the start date. |
@@ -189,12 +194,12 @@ The script is split into a thin **adapter** that talks to Google and a **pure co
 flowchart TD
     A[Trigger or manual run] --> B["Read Script Properties<br/>(Code.gs)"]
     B --> C["parseConfig<br/>(Domain.gs)"]
-    C --> D["computeSchedule with Date.now()"]
+    C --> D["computeSchedule with Date.now(), computeBackToWorkDate,<br/>alignScheduleToReturnDay: end at 23:59 before the return day"]
     D --> E["Read current responder from Gmail<br/>(Code.gs)"]
     E --> F{"needsUpdate?"}
     F -- no --> G[Log and stop]
-    F -- yes --> H["Format start and end date in script time zone<br/>(Code.gs)"]
-    H --> I["computeBackToWorkDate + formatBackToWorkDate: return day"]
+    F -- yes --> H["Format start date in script time zone<br/>(Code.gs)"]
+    H --> I["formatBackToWorkDate: return day text"]
     I --> J["Load selected HTML template<br/>(Code.gs)"]
     J --> K["buildTemplateVariables + renderTemplate"]
     K --> L["Write responder to Gmail<br/>(Code.gs)"]

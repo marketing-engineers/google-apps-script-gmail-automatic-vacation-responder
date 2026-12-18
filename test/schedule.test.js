@@ -126,6 +126,62 @@ test('formatBackToWorkDate rejects invalid or out-of-order dates', () => {
   assert.throws(() => domain.formatBackToWorkDate('2026-12-18', '2026-02-30'), /does not exist/);
 });
 
+/** Offset east of UTC in minutes for a time zone at an instant, like Utilities.formatDate 'XXX'. */
+function offsetMinutesAt(timeZone) {
+  return (ms) => {
+    const name = new Intl.DateTimeFormat('en-US', { timeZone: timeZone, timeZoneName: 'longOffset' })
+      .formatToParts(new Date(ms)).find((part) => part.type === 'timeZoneName').value;
+    return name === 'GMT' ? 0 : domain.parseUtcOffset(name.replace('GMT', ''));
+  };
+}
+
+test('parseUtcOffset reads XXX-style offsets', () => {
+  assert.equal(domain.parseUtcOffset('Z'), 0);
+  assert.equal(domain.parseUtcOffset('+01:00'), 60);
+  assert.equal(domain.parseUtcOffset('-05:30'), -330);
+  assert.equal(domain.parseUtcOffset('+0545'), 345);
+  assert.throws(() => domain.parseUtcOffset('GMT+1'), /parseUtcOffset/);
+});
+
+test('localMidnightMs finds local midnight, including on daylight saving days', () => {
+  const brussels = offsetMinutesAt('Europe/Brussels');
+  assert.equal(domain.localMidnightMs('2026-12-21', brussels), Date.UTC(2026, 11, 20, 23, 0, 0));
+  // Spring forward on 2026-03-29 at 02:00: midnight is still UTC+1, the next midnight is UTC+2.
+  assert.equal(domain.localMidnightMs('2026-03-29', brussels), Date.UTC(2026, 2, 28, 23, 0, 0));
+  assert.equal(domain.localMidnightMs('2026-03-30', brussels), Date.UTC(2026, 2, 29, 22, 0, 0));
+  // Fall back on 2026-10-25 at 03:00: midnight is still UTC+2, the next midnight is UTC+1.
+  assert.equal(domain.localMidnightMs('2026-10-25', brussels), Date.UTC(2026, 9, 24, 22, 0, 0));
+  assert.equal(domain.localMidnightMs('2026-10-26', brussels), Date.UTC(2026, 9, 25, 23, 0, 0));
+  assert.equal(domain.localMidnightMs('2026-07-01', offsetMinutesAt('America/New_York')), Date.UTC(2026, 6, 1, 4, 0, 0));
+  assert.equal(domain.localMidnightMs('2026-07-01', () => 0), Date.UTC(2026, 6, 1));
+  // Clocks jump from 24:00 to 01:00, so the day starts at 01:00 local.
+  assert.equal(domain.localMidnightMs('2026-09-06', offsetMinutesAt('America/Santiago')), Date.UTC(2026, 8, 6, 4, 0, 0));
+  assert.equal(domain.localMidnightMs('2026-09-05', offsetMinutesAt('America/Santiago')), Date.UTC(2026, 8, 5, 4, 0, 0));
+  assert.equal(domain.localMidnightMs('2026-03-08', offsetMinutesAt('America/Havana')), Date.UTC(2026, 2, 8, 5, 0, 0));
+});
+
+test('END_BEFORE_RETURN_DAY_MS is a whole minute so rounding cannot push the end into the return day', () => {
+  assert.equal(domain.END_BEFORE_RETURN_DAY_MS, 60 * 1000);
+});
+
+test('alignScheduleToReturnDay ends one minute before the return day starts', () => {
+  const startMs = Date.UTC(2026, 11, 18, 20, 0, 0);
+  const returnDayStartMs = Date.UTC(2026, 11, 20, 23, 0, 0);
+  const aligned = domain.alignScheduleToReturnDay({ startMs, endMs: Date.UTC(2026, 11, 21, 0, 48, 0) }, returnDayStartMs);
+  assert.deepEqual({ ...aligned }, { startMs, endMs: returnDayStartMs - 60 * 1000 });
+  assert.ok(Object.isFrozen(aligned));
+  // Ending later than computed (back Tuesday after a Monday 14:00 end) also snaps to the end of the last day away.
+  assert.equal(domain.alignScheduleToReturnDay({ startMs, endMs: Date.UTC(2026, 11, 21, 13, 0, 0) },
+    Date.UTC(2026, 11, 21, 23, 0, 0)).endMs, Date.UTC(2026, 11, 21, 23, 0, 0) - 60 * 1000);
+});
+
+test('alignScheduleToReturnDay keeps the computed end for a same-day return', () => {
+  const startMs = Date.UTC(2026, 11, 18, 5, 0, 0);
+  const endMs = startMs + 5 * MS_PER_HOUR;
+  const todayStartMs = Date.UTC(2026, 11, 17, 23, 0, 0);
+  assert.equal(domain.alignScheduleToReturnDay({ startMs, endMs }, todayStartMs).endMs, endMs);
+});
+
 test('needsUpdate tolerates small drift but catches real changes', () => {
   const schedule = { startMs: 0, endMs: Date.UTC(2026, 0, 18, 18, 0, 0) };
   const tolerance = MS_PER_HOUR;
