@@ -25,7 +25,7 @@ Google Apps Script that sets Gmail's vacation responder with a custom HTML templ
    - `gmail-response.html` (**HTML**, name it `gmail-response`); optionally `gmail-response-compatible.html`.
 3. **Project Settings** → enable **Show "appsscript.json" manifest file in editor**, then replace `appsscript.json` with `appsscript.json.template`.
 4. **Project Settings** → **Script Properties**: add the keys you want to change (see [Configuration](#configuration)).
-5. Run `turnOnVacationResponder` once and authorize. On "Google hasn't verified this app": **Advanced** → **Go to … (unsafe)** → **Allow**.
+5. Authorize the project; see [First-run authorization](#first-run-authorization).
 
 ### clasp
 ```bash
@@ -39,6 +39,36 @@ npx clasp push                                        # confirm the manifest ove
 ```
 Then set Script Properties in the web editor; `clasp push` does not touch them. Use `npx clasp pull` to fetch editor changes.
 
+`.clasp.json` is gitignored and holds the `scriptId` that `clasp push` targets. On another computer or in a fresh clone, `clasp create` makes a second project with the same title; it does not reuse the existing one. To push to an existing project instead, skip `clasp create` and write `.clasp.json` yourself:
+```json
+{ "scriptId": "<Project Settings → IDs → Script ID>" }
+```
+`npx clasp clone <scriptId>` also writes `.clasp.json`, but overwrites the local files with the deployed versions.
+
+If you did end up with a new project, it starts empty: Script Properties, triggers and authorization are per project. Set the Script Properties, [authorize](#first-run-authorization), add the trigger (see [Usage](#usage)), then delete the trigger in the old project or delete the old project. Otherwise both keep running and the old one overwrites the responder with its own code and settings.
+
+### clasp login scopes
+`npx clasp login` requests clasp's full default scope set, whatever the project uses (clasp 3.4): `script.projects`, `script.deployments`, `script.webapp.deploy`, `drive.file`, `drive.metadata.readonly`, `service.management`, `logging.read`, `cloud-platform`, `userinfo.email`, `userinfo.profile`.
+
+`clasp create`, `push` and `pull` call only the Apps Script API (`projects.create`, `getContent`, `updateContent`), which needs `https://www.googleapis.com/auth/script.projects`. clasp has no option for an arbitrary scope list; `--use-project-scopes` replaces the defaults with the `oauthScopes` of the project's `appsscript.json`. Do not add `oauthScopes` to this repository's manifest: Apps Script then uses that list at runtime instead of detecting scopes. Point clasp at a throwaway project file instead (POSIX shell):
+```bash
+mkdir /tmp/clasp-scopes
+echo '{"scriptId":"unused"}' > /tmp/clasp-scopes/.clasp.json
+echo '{"oauthScopes":["https://www.googleapis.com/auth/script.projects"]}' > /tmp/clasp-scopes/appsscript.json
+npx clasp logout
+npx clasp login --project /tmp/clasp-scopes/.clasp.json --use-project-scopes
+```
+- `clasp login` then reports an unknown user; add `https://www.googleapis.com/auth/userinfo.email` to the list to show the address.
+- Other clasp commands (`deploy`, `logs`, `run`, `list`, `create --type`) fail with insufficient scopes. Run a plain `npx clasp login` when you need them.
+- `clasp logout` removes the local token only. An earlier broad grant stays on the Google account until you remove it under [Third-party apps & services](https://myaccount.google.com/connections).
+
+### First-run authorization
+A new project, created in the editor or by `clasp create`, has no access to Gmail until you authorize it once in the web editor. `clasp push` does not authorize.
+1. Select `turnOffVacationResponder` in the toolbar → **Run** → **Review permissions** → pick the Gmail account. `turnOffVacationResponder` only disables the auto-reply; `turnOnVacationResponder` would enable it immediately.
+2. On "Google hasn't verified this app": **Advanced** → **Go to <project title> (unsafe)** → **Allow**. The app is your own project, so Google has not reviewed it.
+
+The code calls Gmail API `users.settings.getVacation` and `updateVacation`, which need the `https://www.googleapis.com/auth/gmail.settings.basic` scope. **Overview** → **Project OAuth Scopes** lists what the project actually requests. Triggers run with this authorization; the consent screen returns when a code change needs a new scope, and trigger runs fail until you run once manually again.
+
 ### Tests
 ```bash
 npm test
@@ -47,7 +77,7 @@ Runs the `node --test` suites in `test/`; no Google account needed.
 
 ## Usage
 - **Manual:** run `turnOnVacationResponder` or `turnOffVacationResponder` from the editor toolbar.
-- **Scheduled:** **Triggers** → **Add Trigger** → time-based trigger on `turnOnVacationResponder`.
+- **Scheduled:** **Triggers** → **Add Trigger** → `turnOnVacationResponder`, event source **Time-driven**, e.g. **Week timer** → the day and hour your absence starts. Triggers belong to one Apps Script project and are not part of the code, so `clasp push` neither creates nor moves them; a new project needs its own trigger, and the old project's trigger keeps firing until you delete it.
 - A run rewrites the [Gmail vacation responder](https://support.google.com/mail/answer/25922) only if it is off or its end time differs by more than 1 hour from the newly computed one. To apply changed settings immediately, run `turnOffVacationResponder`, then `turnOnVacationResponder`.
 - Errors are logged and rethrown, so failed trigger runs produce Google's failure notification.
 
