@@ -127,6 +127,34 @@ function parseEmailAddress_(key, value) {
 }
 
 /**
+ * @param {string} key
+ * @param {string} value
+ * @returns {string} The number as entered, or an empty string when unset.
+ */
+function parsePhoneNumber_(key, value) {
+  if (value === '') {
+    return '';
+  }
+  const digits = value.replace(/\D/g, '');
+  if (!/^\+?[0-9 ().-]+$/.test(value) || digits.length < 3 || digits.length > 15) {
+    throw new Error(`${key} must be a phone number of digits, spaces and + ( ) . - only, for example "+1 555 010 0199".`);
+  }
+  return value;
+}
+
+/**
+ * Builds a `tel:` link target from a phone number accepted by parseConfig.
+ * @param {string} phoneNumber
+ * @returns {string} For example "tel:+15550100199", or an empty string when unset.
+ */
+function phoneHref(phoneNumber) {
+  if (phoneNumber === '') {
+    return '';
+  }
+  return `tel:${phoneNumber.trim().charAt(0) === '+' ? '+' : ''}${phoneNumber.replace(/\D/g, '')}`;
+}
+
+/**
  * Picks an email template from the allowlist.
  * @param {string} name Template file name without `.html`.
  * @returns {string}
@@ -171,7 +199,7 @@ function parseConfig(props) {
     companyLogoUrl: parseHttpsUrl_('COMPANY_LOGO_URL', readSetting_(source, 'COMPANY_LOGO_URL')),
     companyName: companyName,
     yourName: readSetting_(source, 'YOUR_NAME'),
-    phoneNumber: readSetting_(source, 'PHONE_NUMBER'),
+    phoneNumber: parsePhoneNumber_('PHONE_NUMBER', readSetting_(source, 'PHONE_NUMBER')),
     urgentEmail: parseEmailAddress_('URGENT_EMAIL', readSetting_(source, 'URGENT_EMAIL')),
     websiteUrl: parseHttpsUrl_('WEBSITE_URL', readSetting_(source, 'WEBSITE_URL')),
     outOfOfficeMessage: readSetting_(source, 'CUSTOM_MESSAGE') || DEFAULT_OUT_OF_OFFICE_MESSAGE,
@@ -308,6 +336,7 @@ function buildTemplateVariables(config, backToWorkDate) {
     companyLogoUrl: config.companyLogoUrl,
     yourName: config.yourName,
     phoneNumber: config.phoneNumber,
+    phoneHref: phoneHref(config.phoneNumber),
     urgentEmail: config.urgentEmail,
     websiteUrl: config.websiteUrl,
     logoMaxWidth: String(config.logoMaxWidthPx),
@@ -393,6 +422,7 @@ if (typeof module !== 'undefined' && module.exports) {
     computeBackToWorkDate: computeBackToWorkDate,
     formatBackToWorkDate: formatBackToWorkDate,
     needsUpdate: needsUpdate,
+    phoneHref: phoneHref,
     buildTemplateVariables: buildTemplateVariables,
     escapeHtml: escapeHtml,
     renderTemplate: renderTemplate

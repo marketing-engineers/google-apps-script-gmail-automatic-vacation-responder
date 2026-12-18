@@ -94,7 +94,7 @@ Apps Script editor → **Project Settings** → **Script Properties**. `COMPANY_
 | `COMPANY_LOGO_URL` | empty | `https://` URL (PNG/JPG). Empty: no logo. |
 | `COMPANY_NAME` | required | Any text. Logo alt text unless `LOGO_ALT_TEXT` is set; not shown in the signature. |
 | `YOUR_NAME` | `Your Name` | Any text. |
-| `PHONE_NUMBER` | empty | Any text, shown as a plain line in the signature under your name (no call to action). Empty: no phone line. |
+| `PHONE_NUMBER` | empty | Digits, spaces and `+ ( ) . -`, 3 to 15 digits. Shown under your name in the signature as a `tel:` link without call to action. Empty: no phone line. |
 | `URGENT_EMAIL` | empty | Plain email address (e.g. a colleague or shared inbox) shown as "For urgent matters, please email ...". Empty: no urgent-contact line. |
 | `WEBSITE_URL` | empty | `https://` URL the logo links to. No effect without `COMPANY_LOGO_URL`. Empty: logo without link. |
 | `CUSTOM_MESSAGE` | `I'm currently out of office with limited access to email.` | Any text. |
@@ -180,6 +180,7 @@ The script is split into a thin **adapter** that talks to Google and a **pure co
 | `addCalendarDays(isoDate, days)` | Calendar-day math on `yyyy-MM-dd`, immune to daylight saving changes. |
 | `formatBackToWorkDate(startDate, backToWorkDate)` | Writes the return date in words; names the weekday only up to 7 days after the start date. |
 | `needsUpdate(current, schedule, toleranceMs)` | Decides whether Gmail's responder must be rewritten. |
+| `phoneHref(phoneNumber)` | `tel:` link target: leading `+` and digits only. |
 | `buildTemplateVariables(config, backToWorkDate)` | Maps config to template placeholders. |
 | `renderTemplate(html, variables)` | Keeps or drops `{{#key}}` blocks, HTML-escapes values, rejects unknown placeholders. |
 

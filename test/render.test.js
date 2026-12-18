@@ -39,3 +39,10 @@ test('renderTemplate inserts placeholder-like values as plain text', () => {
   assert.equal(domain.renderTemplate('<p>{{message}}</p>', { message: 'Use {{name}} or {{#x}}' }),
     '<p>Use {{name}} or {{#x}}</p>');
 });
+
+test('phoneHref keeps a leading plus and the digits only', () => {
+  assert.equal(domain.phoneHref('+1 555 010 0199'), 'tel:+15550100199');
+  assert.equal(domain.phoneHref('(555) 010-0199'), 'tel:5550100199');
+  assert.equal(domain.phoneHref('+31 (0)20 123.4567'), 'tel:+310201234567');
+  assert.equal(domain.phoneHref(''), '');
+});

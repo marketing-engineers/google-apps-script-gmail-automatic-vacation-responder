@@ -45,9 +45,9 @@ for (const templateName of domain.TEMPLATE_NAMES) {
     assert.doesNotMatch(output, />(https:\/\/)?example\.com<\/a>/, 'no website line in the signature');
     assert.match(output, /For urgent matters, please email <a [^>]*href="mailto:urgent@example\.com"[^>]*>urgent@example\.com<\/a>\./);
     assert.doesNotMatch(output, />Urgent</, 'no attention-grabbing urgent badge');
-    assert.match(output, />Jane Doe<\/p>\s*<p [^>]*>\+1 555 010 0199<\/p>/, 'phone number sits in the signature, under the name');
+    assert.match(output, />Jane Doe<\/p>\s*<p [^>]*><a [^>]*href="tel:\+15550100199"[^>]*>\+1 555 010 0199<\/a><\/p>/, 'phone number is a tel: link under the name');
     assert.doesNotMatch(output, />Example &amp; Co</, 'company name is not a signature line');
-    assert.doesNotMatch(output, /tel:|call me/i, 'phone number is not a call to action');
+    assert.doesNotMatch(output, /call me/i, 'phone number is not a call to action');
     assert.match(output, /alt="Example Corp logo"/);
     assert.match(output, /I am at a conference\./);
   });
@@ -62,7 +62,7 @@ for (const templateName of domain.TEMPLATE_NAMES) {
     assert.doesNotMatch(output, /href="#"/);
     assert.doesNotMatch(output, /For urgent matters/);
     assert.doesNotMatch(output, /mailto:/);
-    assert.doesNotMatch(output, /\+1 555/);
+    assert.doesNotMatch(output, /\+1 555|tel:/);
     assert.doesNotMatch(output, /display: none/);
     assert.match(output, new RegExp(domain.DEFAULT_OUT_OF_OFFICE_MESSAGE.replace("'", '&#39;')));
   });
