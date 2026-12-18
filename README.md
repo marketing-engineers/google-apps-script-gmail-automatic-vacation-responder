@@ -25,7 +25,7 @@ Google Apps Script that sets Gmail's vacation responder with a custom HTML templ
    - `gmail-response.html` (**HTML**, name it `gmail-response`); optionally `gmail-response-compatible.html`.
 3. **Project Settings** → enable **Show "appsscript.json" manifest file in editor**, then replace `appsscript.json` with `appsscript.json.template`.
 4. **Project Settings** → **Script Properties**: add the keys you want to change (see [Configuration](#configuration)).
-5. Run `turnOnVacationResponder` once and authorize. On "Google hasn't verified this app": **Advanced** → **Go to … (unsafe)** → **Allow**.
+5. Authorize the project; see [First-run authorization](#first-run-authorization).
 
 ### clasp
 ```bash
@@ -45,7 +45,14 @@ Then set Script Properties in the web editor; `clasp push` does not touch them. 
 ```
 `npx clasp clone <scriptId>` also writes `.clasp.json`, but overwrites the local files with the deployed versions.
 
-If you did end up with a new project, it starts empty: Script Properties, triggers and authorization are per project. Set the Script Properties, authorize, add the trigger (see [Usage](#usage)), then delete the trigger in the old project or delete the old project. Otherwise both keep running and the old one overwrites the responder with its own code and settings.
+If you did end up with a new project, it starts empty: Script Properties, triggers and authorization are per project. Set the Script Properties, [authorize](#first-run-authorization), add the trigger (see [Usage](#usage)), then delete the trigger in the old project or delete the old project. Otherwise both keep running and the old one overwrites the responder with its own code and settings.
+
+### First-run authorization
+A new project, created in the editor or by `clasp create`, has no access to Gmail until you authorize it once in the web editor. `clasp push` does not authorize.
+1. Select `turnOffVacationResponder` in the toolbar → **Run** → **Review permissions** → pick the Gmail account. `turnOffVacationResponder` only disables the auto-reply; `turnOnVacationResponder` would enable it immediately.
+2. On "Google hasn't verified this app": **Advanced** → **Go to <project title> (unsafe)** → **Allow**. The app is your own project, so Google has not reviewed it.
+
+The code calls Gmail API `users.settings.getVacation` and `updateVacation`, which need the `https://www.googleapis.com/auth/gmail.settings.basic` scope. **Overview** → **Project OAuth Scopes** lists what the project actually requests. Triggers run with this authorization; the consent screen returns when a code change needs a new scope, and trigger runs fail until you run once manually again.
 
 ### Tests
 ```bash
