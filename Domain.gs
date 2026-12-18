@@ -37,6 +37,12 @@ const CONFIG_DEFAULTS = Object.freeze({
 const MAX_DAYS_ACTIVE = 366;
 const MAX_LOGO_WIDTH_PX = 600;
 
+/**
+ * A responder that ends before this local hour means you are back that same
+ * day; one that ends at or after it means you are back the next day.
+ */
+const RETURN_CUTOFF_HOUR = 12;
+
 /** Largest gap in calendar days between start and return date that still names the weekday. */
 const WEEKDAY_MENTION_MAX_DAYS = 7;
 
@@ -214,6 +220,23 @@ function addCalendarDays(isoDate, days) {
 }
 
 /**
+ * Works out the first working day from the moment the responder switches off.
+ *
+ * Ending before RETURN_CUTOFF_HOUR (for example Tuesday 09:00) means you are
+ * back that day, because the responder stops replying that morning. Ending
+ * later (for example Sunday 18:00) means you are back the next day.
+ * @param {string} endDateTime Responder end in the script time zone, `yyyy-MM-dd HH:mm`.
+ * @returns {string} Return date in `yyyy-MM-dd` form.
+ */
+function computeBackToWorkDate(endDateTime) {
+  const match = /^(\d{4}-\d{2}-\d{2}) (\d{2}):(\d{2})$/.exec(endDateTime);
+  if (!match || Number(match[2]) > 23 || Number(match[3]) > 59) {
+    throw new Error('computeBackToWorkDate expects a yyyy-MM-dd HH:mm date and time.');
+  }
+  return addCalendarDays(match[1], Number(match[2]) < RETURN_CUTOFF_HOUR ? 0 : 1);
+}
+
+/**
  * Formats the return date for the email without numeric date notation, which
  * reads differently per region (12/01 vs 01/12).
  *
@@ -347,7 +370,9 @@ if (typeof module !== 'undefined' && module.exports) {
     selectTemplate: selectTemplate,
     computeSchedule: computeSchedule,
     WEEKDAY_MENTION_MAX_DAYS: WEEKDAY_MENTION_MAX_DAYS,
+    RETURN_CUTOFF_HOUR: RETURN_CUTOFF_HOUR,
     addCalendarDays: addCalendarDays,
+    computeBackToWorkDate: computeBackToWorkDate,
     formatBackToWorkDate: formatBackToWorkDate,
     needsUpdate: needsUpdate,
     buildTemplateVariables: buildTemplateVariables,

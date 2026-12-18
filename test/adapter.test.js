@@ -29,10 +29,14 @@ function loadScript({ props = {}, vacation = { enableAutoReply: false }, nowMs, 
     Session: { getScriptTimeZone: () => timeZone },
     Utilities: {
       formatDate: (date, zone, pattern) => {
-        assert.equal(pattern, 'yyyy-MM-dd');
-        return new Intl.DateTimeFormat('en-CA', {
-          timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit'
-        }).format(date);
+        const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
+          timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit',
+          hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+        }).formatToParts(date).map((part) => [part.type, part.value]));
+        const isoDate = `${parts.year}-${parts.month}-${parts.day}`;
+        if (pattern === 'yyyy-MM-dd') return isoDate;
+        assert.equal(pattern, 'yyyy-MM-dd HH:mm');
+        return `${isoDate} ${parts.hour}:${parts.minute}`;
       }
     },
     HtmlService: {
@@ -106,6 +110,15 @@ test('turnOnVacationResponder counts the 7-day weekday window from the local sta
   const longer = loadScript({ nowMs, props: { DAYS_ACTIVE: '7.5' } });
   longer.sandbox.turnOnVacationResponder();
   assert.match(longer.updates[0].settings.responseBodyHtml, /I will be back on December 22</);
+});
+
+test('turnOnVacationResponder shows the end day when the responder ends in the morning', () => {
+  // Friday 2026-12-18 21:00 in Brussels plus 3.5 days ends Tuesday 2026-12-22 09:00.
+  const nowMs = Date.UTC(2026, 11, 18, 20, 0, 0);
+  const { sandbox, updates } = loadScript({ nowMs, props: { DAYS_ACTIVE: '3.5' } });
+  sandbox.turnOnVacationResponder();
+  assert.equal(updates[0].settings.endTime, String(Date.UTC(2026, 11, 22, 8, 0, 0)));
+  assert.match(updates[0].settings.responseBodyHtml, /I will be back on Tuesday, December 22</);
 });
 
 test('turnOnVacationResponder leaves a matching responder alone', () => {

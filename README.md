@@ -74,18 +74,20 @@ Apps Script editor → **Project Settings** → **Script Properties**. All keys 
 **Upgrading from a version with a `CONFIG` object in `Code.gs`:** copy those values into Script Properties before replacing the code, or the next run sends the defaults (e.g. `Your Name`).
 
 ### Timing
-`endTime = runTime + DAYS_ACTIVE × 24h`. The email shows the calendar day after `endTime` in the script time zone (DST-safe). It is written as `Monday, December 21` when it is at most 7 calendar days after the run date, otherwise as `December 21`, so a weekday is never read as an earlier one and no regional numeric format is used. Dates count from the run, not from the start of your absence, so pick `DAYS_ACTIVE` such that the day after `endTime` is your first working day.
+`endTime = runTime + DAYS_ACTIVE × 24h`. The email shows the day of `endTime` if it is before 12:00 in the script time zone, otherwise the next calendar day (DST-safe). It is written as `Monday, December 21` when it is at most 7 calendar days after the run date, otherwise as `December 21`, so a weekday is never read as an earlier one and no regional numeric format is used. Dates count from the run, not from the start of your absence, so pick `DAYS_ACTIVE` such that the day after `endTime` is your first working day.
 
 | Run | `DAYS_ACTIVE` | Responder ends | Return date shown |
 |-----|---------------|----------------|-------------------|
 | Thu 18:00 | `3` | Sun 18:00 | Mon |
-| Thu 18:00 | `3.5` | Mon 06:00 | Tue |
+| Thu 18:00 | `3.5` | Mon 06:00 | Mon |
+| Fri 21:00 | `2.5` | Mon 09:00 | Mon |
+| Fri 21:00 | `3.5` | Tue 09:00 | Tue |
 | Fri 18:00 | `5` | Wed 18:00 | Thu |
 
 | Symptom | Cause / fix |
 |---------|-------------|
 | Wrong return date | `DAYS_ACTIVE` counts from the run time; recount from the trigger time. |
-| Auto-replies on the return day | `endTime` falls within working hours; lower `DAYS_ACTIVE` by 0.5. |
+| Auto-replies on the morning of the return day | `endTime` is after the start of your working day; lower `DAYS_ACTIVE` so it ends earlier that morning. |
 | Times off by hours | Check the time zone in Project Settings (`timeZone` in `appsscript.json`). |
 
 ### Logo
@@ -142,6 +144,7 @@ The script is split into a thin **adapter** that talks to Google and a **pure co
 | `parseConfig(props)` | Turns raw Script Properties into a checked, frozen config. Missing keys get defaults, invalid values throw. |
 | `selectTemplate(name)` | Allows only the shipped template names. |
 | `computeSchedule(nowMs, daysActive)` | Start and end time in epoch milliseconds. |
+| `computeBackToWorkDate(endDateTime)` | Return day from the local end time: same day before 12:00, else the next day. |
 | `addCalendarDays(isoDate, days)` | Calendar-day math on `yyyy-MM-dd`, immune to daylight saving changes. |
 | `formatBackToWorkDate(startDate, backToWorkDate)` | Writes the return date in words; names the weekday only up to 7 days after the start date. |
 | `needsUpdate(current, schedule, toleranceMs)` | Decides whether Gmail's responder must be rewritten. |
@@ -158,7 +161,7 @@ flowchart TD
     E --> F{"needsUpdate?"}
     F -- no --> G[Log and stop]
     F -- yes --> H["Format start and end date in script time zone<br/>(Code.gs)"]
-    H --> I["addCalendarDays + formatBackToWorkDate: return day"]
+    H --> I["computeBackToWorkDate + formatBackToWorkDate: return day"]
     I --> J["Load selected HTML template<br/>(Code.gs)"]
     J --> K["buildTemplateVariables + renderTemplate"]
     K --> L["Write responder to Gmail<br/>(Code.gs)"]

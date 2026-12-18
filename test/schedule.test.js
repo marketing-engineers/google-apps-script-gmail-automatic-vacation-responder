@@ -72,6 +72,25 @@ test('back-to-work date survives the fall-back DST change', () => {
   assert.equal(domain.addCalendarDays(localIsoDate(sundayEarlyMs, timeZone), 1), '2026-10-26');
 });
 
+test('computeBackToWorkDate returns the end day for a morning end, else the next day', () => {
+  assert.equal(domain.RETURN_CUTOFF_HOUR, 12);
+  // Friday 21:00 + 3.5 days: ends Tuesday 09:00, back Tuesday.
+  assert.equal(domain.computeBackToWorkDate('2026-12-22 09:00'), '2026-12-22');
+  assert.equal(domain.computeBackToWorkDate('2026-12-21 00:00'), '2026-12-21');
+  assert.equal(domain.computeBackToWorkDate('2026-12-21 11:59'), '2026-12-21');
+  // Boundary: noon and later count as a day still away.
+  assert.equal(domain.computeBackToWorkDate('2026-12-21 12:00'), '2026-12-22');
+  // Thursday 18:00 + 3 days: ends Sunday 18:00, back Monday.
+  assert.equal(domain.computeBackToWorkDate('2026-12-20 18:00'), '2026-12-21');
+  assert.equal(domain.computeBackToWorkDate('2026-12-31 23:30'), '2027-01-01');
+});
+
+test('computeBackToWorkDate rejects malformed input', () => {
+  for (const value of ['2026-12-21', '2026-12-21 24:00', '2026-12-21 9:00', '2026-12-21 09:60', '2026-02-30 09:00']) {
+    assert.throws(() => domain.computeBackToWorkDate(value), /yyyy-MM-dd|does not exist/, value);
+  }
+});
+
 test('formatBackToWorkDate names the weekday up to 7 days ahead', () => {
   assert.equal(domain.WEEKDAY_MENTION_MAX_DAYS, 7);
   // Friday 2026-12-18 to Monday 2026-12-21: 3 days.
