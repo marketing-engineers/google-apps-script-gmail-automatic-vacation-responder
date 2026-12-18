@@ -47,6 +47,21 @@ Then set Script Properties in the web editor; `clasp push` does not touch them. 
 
 If you did end up with a new project, it starts empty: Script Properties, triggers and authorization are per project. Set the Script Properties, [authorize](#first-run-authorization), add the trigger (see [Usage](#usage)), then delete the trigger in the old project or delete the old project. Otherwise both keep running and the old one overwrites the responder with its own code and settings.
 
+### clasp login scopes
+`npx clasp login` requests clasp's full default scope set, whatever the project uses (clasp 3.4): `script.projects`, `script.deployments`, `script.webapp.deploy`, `drive.file`, `drive.metadata.readonly`, `service.management`, `logging.read`, `cloud-platform`, `userinfo.email`, `userinfo.profile`.
+
+`clasp create`, `push` and `pull` call only the Apps Script API (`projects.create`, `getContent`, `updateContent`), which needs `https://www.googleapis.com/auth/script.projects`. clasp has no option for an arbitrary scope list; `--use-project-scopes` replaces the defaults with the `oauthScopes` of the project's `appsscript.json`. Do not add `oauthScopes` to this repository's manifest: Apps Script then uses that list at runtime instead of detecting scopes. Point clasp at a throwaway project file instead (POSIX shell):
+```bash
+mkdir /tmp/clasp-scopes
+echo '{"scriptId":"unused"}' > /tmp/clasp-scopes/.clasp.json
+echo '{"oauthScopes":["https://www.googleapis.com/auth/script.projects"]}' > /tmp/clasp-scopes/appsscript.json
+npx clasp logout
+npx clasp login --project /tmp/clasp-scopes/.clasp.json --use-project-scopes
+```
+- `clasp login` then reports an unknown user; add `https://www.googleapis.com/auth/userinfo.email` to the list to show the address.
+- Other clasp commands (`deploy`, `logs`, `run`, `list`, `create --type`) fail with insufficient scopes. Run a plain `npx clasp login` when you need them.
+- `clasp logout` removes the local token only. An earlier broad grant stays on the Google account until you remove it under [Third-party apps & services](https://myaccount.google.com/connections).
+
 ### First-run authorization
 A new project, created in the editor or by `clasp create`, has no access to Gmail until you authorize it once in the web editor. `clasp push` does not authorize.
 1. Select `turnOffVacationResponder` in the toolbar → **Run** → **Review permissions** → pick the Gmail account. `turnOffVacationResponder` only disables the auto-reply; `turnOnVacationResponder` would enable it immediately.
