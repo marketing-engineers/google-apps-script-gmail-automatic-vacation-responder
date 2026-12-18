@@ -89,6 +89,16 @@ test('signature keeps the name at body size so the return date stays the only he
   }
 });
 
+test('connector starts at the title block border and runs over its shadow', () => {
+  for (const templateName of domain.TEMPLATE_NAMES) {
+    const html = readTemplate(templateName);
+    // 8px segment inside the shadow row plus 12px below it: one 20px connector from the border.
+    assert.match(html, /width: 3px; height: 8px; background-color: #303030;/, templateName);
+    assert.match(html, /width: 3px; height: 12px; background-color: #303030;/, templateName);
+    assert.doesNotMatch(html, /height: 20px; background-color: #303030;/, `${templateName}: no connector starting below the shadow`);
+  }
+});
+
 test('compatible template keeps every style inline and loads nothing external', () => {
   const html = readTemplate('gmail-response-compatible');
   assert.doesNotMatch(html, /<style/i);
