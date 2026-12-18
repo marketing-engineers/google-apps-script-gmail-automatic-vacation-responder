@@ -1,0 +1,5 @@
+# Ignore everything by default and allow only Apps Script runtime files
+**/**
+!appsscript.json
+!*.gs
+!*.html
