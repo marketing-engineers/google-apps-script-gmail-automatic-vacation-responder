@@ -154,6 +154,10 @@ test('localMidnightMs finds local midnight, including on daylight saving days', 
   assert.equal(domain.localMidnightMs('2026-10-26', brussels), Date.UTC(2026, 9, 25, 23, 0, 0));
   assert.equal(domain.localMidnightMs('2026-07-01', offsetMinutesAt('America/New_York')), Date.UTC(2026, 6, 1, 4, 0, 0));
   assert.equal(domain.localMidnightMs('2026-07-01', () => 0), Date.UTC(2026, 6, 1));
+  // Clocks jump from 24:00 to 01:00, so the day starts at 01:00 local.
+  assert.equal(domain.localMidnightMs('2026-09-06', offsetMinutesAt('America/Santiago')), Date.UTC(2026, 8, 6, 4, 0, 0));
+  assert.equal(domain.localMidnightMs('2026-09-05', offsetMinutesAt('America/Santiago')), Date.UTC(2026, 8, 5, 4, 0, 0));
+  assert.equal(domain.localMidnightMs('2026-03-08', offsetMinutesAt('America/Havana')), Date.UTC(2026, 2, 8, 5, 0, 0));
 });
 
 test('END_BEFORE_RETURN_DAY_MS is a whole minute so rounding cannot push the end into the return day', () => {

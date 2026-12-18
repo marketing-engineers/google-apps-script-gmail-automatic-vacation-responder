@@ -329,7 +329,8 @@ function parseUtcOffset(text) {
  * Finds the epoch milliseconds of 00:00 local time on a calendar date.
  * The offset is looked up at the candidate instant itself, so a date whose
  * offset differs from the day before (a daylight saving change) still lands
- * on its own midnight.
+ * on its own midnight. When midnight is skipped by a daylight saving jump,
+ * the first instant of the day is returned.
  * @param {string} isoDate Date in `yyyy-MM-dd` form.
  * @param {function(number): number} offsetMinutesAt Returns the time zone's
  *   offset east of UTC, in minutes, at an epoch millisecond instant.
@@ -337,9 +338,15 @@ function parseUtcOffset(text) {
  */
 function localMidnightMs(isoDate, offsetMinutesAt) {
   const utcMidnight = parseIsoDate_(isoDate, 'localMidnightMs').getTime();
-  let candidate = utcMidnight - offsetMinutesAt(utcMidnight) * 60 * 1000;
-  candidate = utcMidnight - offsetMinutesAt(candidate) * 60 * 1000;
-  return candidate;
+  const localDateAt = function (ms) {
+    return new Date(ms + offsetMinutesAt(ms) * 60 * 1000).toISOString().slice(0, 10);
+  };
+  const first = utcMidnight - offsetMinutesAt(utcMidnight) * 60 * 1000;
+  const second = utcMidnight - offsetMinutesAt(first) * 60 * 1000;
+  // Where clocks jump forward at midnight (e.g. 23:59 -> 01:00), 00:00 does not
+  // exist and the second guess falls back into the previous day; the first
+  // guess is then the day's earliest instant.
+  return localDateAt(second) === isoDate ? second : first;
 }
 
 /**
