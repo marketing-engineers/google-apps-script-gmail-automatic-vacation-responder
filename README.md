@@ -39,6 +39,14 @@ npx clasp push                                        # confirm the manifest ove
 ```
 Then set Script Properties in the web editor; `clasp push` does not touch them. Use `npx clasp pull` to fetch editor changes.
 
+`.clasp.json` is gitignored and holds the `scriptId` that `clasp push` targets. On another computer or in a fresh clone, `clasp create` makes a second project with the same title; it does not reuse the existing one. To push to an existing project instead, skip `clasp create` and write `.clasp.json` yourself:
+```json
+{ "scriptId": "<Project Settings → IDs → Script ID>" }
+```
+`npx clasp clone <scriptId>` also writes `.clasp.json`, but overwrites the local files with the deployed versions.
+
+If you did end up with a new project, it starts empty: Script Properties, triggers and authorization are per project. Set the Script Properties, authorize, add the trigger (see [Usage](#usage)), then delete the trigger in the old project or delete the old project. Otherwise both keep running and the old one overwrites the responder with its own code and settings.
+
 ### Tests
 ```bash
 npm test
@@ -47,7 +55,7 @@ Runs the `node --test` suites in `test/`; no Google account needed.
 
 ## Usage
 - **Manual:** run `turnOnVacationResponder` or `turnOffVacationResponder` from the editor toolbar.
-- **Scheduled:** **Triggers** → **Add Trigger** → time-based trigger on `turnOnVacationResponder`.
+- **Scheduled:** **Triggers** → **Add Trigger** → `turnOnVacationResponder`, event source **Time-driven**, e.g. **Week timer** → the day and hour your absence starts. Triggers belong to one Apps Script project and are not part of the code, so `clasp push` neither creates nor moves them; a new project needs its own trigger, and the old project's trigger keeps firing until you delete it.
 - A run rewrites the [Gmail vacation responder](https://support.google.com/mail/answer/25922) only if it is off or its end time differs by more than 1 hour from the newly computed one. To apply changed settings immediately, run `turnOffVacationResponder`, then `turnOnVacationResponder`.
 - Errors are logged and rethrown, so failed trigger runs produce Google's failure notification.
 
