@@ -1,6 +1,20 @@
-# Google Apps Script project files
+# Google Apps Script project and auth files
 .clasp.json
+.clasprc.json
 appsscript.json
+
+# Environment and secret files
+.env
+.env.*
+!.env.example
+client_secret*.json
+credentials.json
+secrets/
+*.pem
+*.key
+
+# Local Claude Code personal overrides
+.claude/settings.local.json
 
 # Node.js dependencies
 node_modules/

@@ -1,0 +1,27 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(**/.env*)",
+      "Read(!**/.env.example)",
+      "Edit(**/.env*)",
+      "Edit(!**/.env.example)",
+      "Read(//**/.clasprc.json)",
+      "Edit(//**/.clasprc.json)",
+      "Read(**/.clasp.json)",
+      "Edit(**/.clasp.json)",
+      "Read(.claude/settings.local.json)",
+      "Edit(.claude/settings.local.json)",
+      "Read(./secrets/**)",
+      "Edit(./secrets/**)",
+      "Read(//**/client_secret*.json)",
+      "Edit(//**/client_secret*.json)",
+      "Read(//**/credentials.json)",
+      "Edit(//**/credentials.json)",
+      "Read(//**/*.pem)",
+      "Edit(//**/*.pem)",
+      "Read(//**/*.key)",
+      "Edit(//**/*.key)"
+    ]
+  },
+  "env": {}
+}
