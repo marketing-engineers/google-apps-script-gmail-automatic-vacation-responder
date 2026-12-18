@@ -119,7 +119,7 @@ Design: the Marketing Engineers company design system, adapted to what email cli
 - Square blocks on `#f8f8ff` with a 3px `#303030` border and an 8px hard offset shadow, joined by a 20px × 3px connector that starts at the title block's border and runs over its shadow: title block and message block (message, return date, optional urgent-contact line, signature). The signature is body size: closing line, then name (bold), company and optional phone number as one block, no divider. The website is reachable through the logo link only.
 - Shadow drawn as solid `#c2c2c6` (the 45% gray on the page) in table cells; Gmail and Outlook drop `box-shadow` and alpha.
 - Body 14px Poppins Light (Arial in the compatible template), small bold headings, sentence case, left-aligned.
-- `#e9b44c` only as the underline of the website and urgent-contact links.
+- `#e9b44c` only as the underline of the urgent-contact link.
 - Dark mode (branded template, clients that honour `prefers-color-scheme` such as Apple Mail): `#1e1e1e` page, `#a0a0a0` borders, `#f2f2f2` text. Gmail applies its own inversion instead.
 - `npm test` rejects colours and fonts outside this palette.
 
