@@ -26,7 +26,7 @@ const CONFIG_DEFAULTS = Object.freeze({
   COMPANY_LOGO_URL: '',
   COMPANY_NAME: 'Your Company Name',
   YOUR_NAME: 'Your Name',
-  PHONE_NUMBER: '',
+  URGENT_EMAIL: '',
   WEBSITE_URL: '',
   CUSTOM_MESSAGE: '',
   LOGO_MAX_WIDTH: '200px',
@@ -91,6 +91,21 @@ function parseHttpsUrl_(key, value) {
 }
 
 /**
+ * @param {string} key
+ * @param {string} value
+ * @returns {string} The address, or an empty string when unset.
+ */
+function parseEmailAddress_(key, value) {
+  if (value === '') {
+    return '';
+  }
+  if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/.test(value)) {
+    throw new Error(`${key} must be a plain email address such as name@example.com.`);
+  }
+  return value;
+}
+
+/**
  * Picks an email template from the allowlist.
  * @param {string} name Template file name without `.html`.
  * @returns {string}
@@ -134,7 +149,7 @@ function parseConfig(props) {
     companyLogoUrl: parseHttpsUrl_('COMPANY_LOGO_URL', readSetting_(source, 'COMPANY_LOGO_URL')),
     companyName: readSetting_(source, 'COMPANY_NAME'),
     yourName: readSetting_(source, 'YOUR_NAME'),
-    phoneNumber: readSetting_(source, 'PHONE_NUMBER'),
+    urgentEmail: parseEmailAddress_('URGENT_EMAIL', readSetting_(source, 'URGENT_EMAIL')),
     websiteUrl: parseHttpsUrl_('WEBSITE_URL', readSetting_(source, 'WEBSITE_URL')),
     outOfOfficeMessage: readSetting_(source, 'CUSTOM_MESSAGE') || DEFAULT_OUT_OF_OFFICE_MESSAGE,
     logoMaxWidthPx: logoMaxWidthPx,
@@ -252,7 +267,7 @@ function buildTemplateVariables(config, backToWorkDate) {
     companyLogoUrl: config.companyLogoUrl,
     companyName: config.companyName,
     yourName: config.yourName,
-    phoneNumber: config.phoneNumber,
+    urgentEmail: config.urgentEmail,
     websiteUrl: config.websiteUrl,
     logoMaxWidth: String(config.logoMaxWidthPx),
     logoAltText: config.logoAltText,
