@@ -41,7 +41,7 @@ test('parseConfig falls back to generic defaults for missing or blank keys', () 
       websiteUrl: '',
       outOfOfficeMessage: domain.DEFAULT_OUT_OF_OFFICE_MESSAGE,
       logoMaxWidthPx: 200,
-      logoAltText: 'Company Logo',
+      logoAltText: 'Your Company Name',
       fontStylesheetUrl: ''
     });
     assert.ok(Object.isFrozen(config));
@@ -65,6 +65,11 @@ test('parseConfig reads and trims every supported Script Property', () => {
   assert.equal(config.logoMaxWidthPx, 150);
   assert.equal(config.fontStylesheetUrl, 'https://example.com/fonts/email-fonts.css');
   assert.equal(config.logoAltText, 'Example Corp logo');
+});
+
+test('parseConfig uses the company name as logo alt text unless LOGO_ALT_TEXT is set', () => {
+  assert.equal(domain.parseConfig({ COMPANY_NAME: 'Example Corp' }).logoAltText, 'Example Corp');
+  assert.equal(domain.parseConfig({ COMPANY_NAME: 'Example Corp', LOGO_ALT_TEXT: 'Example logo' }).logoAltText, 'Example logo');
 });
 
 test('parseConfig accepts a unitless logo width and fractional days', () => {
