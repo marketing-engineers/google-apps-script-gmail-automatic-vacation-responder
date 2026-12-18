@@ -309,6 +309,65 @@ function formatBackToWorkDate(startDate, backToWorkDate) {
 }
 
 /**
+ * Parses a UTC offset as formatted with the `XXX` date pattern.
+ * @param {string} text For example "+01:00", "-05:30" or "Z".
+ * @returns {number} Offset east of UTC in minutes.
+ */
+function parseUtcOffset(text) {
+  if (text === 'Z') {
+    return 0;
+  }
+  const match = /^([+-])(\d{2}):?(\d{2})$/.exec(text);
+  if (!match) {
+    throw new Error(`parseUtcOffset expects an offset like "+01:00" or "Z", got "${text}".`);
+  }
+  const minutes = Number(match[2]) * 60 + Number(match[3]);
+  return match[1] === '-' ? -minutes : minutes;
+}
+
+/**
+ * Finds the epoch milliseconds of 00:00 local time on a calendar date.
+ * The offset is looked up at the candidate instant itself, so a date whose
+ * offset differs from the day before (a daylight saving change) still lands
+ * on its own midnight.
+ * @param {string} isoDate Date in `yyyy-MM-dd` form.
+ * @param {function(number): number} offsetMinutesAt Returns the time zone's
+ *   offset east of UTC, in minutes, at an epoch millisecond instant.
+ * @returns {number}
+ */
+function localMidnightMs(isoDate, offsetMinutesAt) {
+  const utcMidnight = parseIsoDate_(isoDate, 'localMidnightMs').getTime();
+  let candidate = utcMidnight - offsetMinutesAt(utcMidnight) * 60 * 1000;
+  candidate = utcMidnight - offsetMinutesAt(candidate) * 60 * 1000;
+  return candidate;
+}
+
+/**
+ * Margin between the responder's end and the start of the return day. A full
+ * minute keeps the end on the last day away even if Gmail stores or shows
+ * the time rounded to whole seconds or minutes.
+ */
+const END_BEFORE_RETURN_DAY_MS = 60 * 1000;
+
+/**
+ * Moves the responder's end to 23:59 on the last day away, so Gmail stops
+ * replying when the email says you are back and its settings page shows your
+ * last day away as "Last day".
+ * A responder that returns the same day it starts has no full day away, so
+ * it keeps its computed end.
+ * @param {{startMs: number, endMs: number}} schedule Output of computeSchedule.
+ * @param {number} returnDayStartMs Local midnight of the return day, from localMidnightMs.
+ * @returns {{startMs: number, endMs: number}}
+ */
+function alignScheduleToReturnDay(schedule, returnDayStartMs) {
+  const alignedEndMs = returnDayStartMs - END_BEFORE_RETURN_DAY_MS;
+  return Object.freeze({
+    startMs: schedule.startMs,
+    endMs: alignedEndMs > schedule.startMs ? alignedEndMs : schedule.endMs
+  });
+}
+
+/**
  * Decides whether Gmail's current vacation settings must be rewritten.
  * Replaces an exact millisecond comparison that never matched, which made
  * every trigger run push the end date forward.
@@ -420,6 +479,10 @@ if (typeof module !== 'undefined' && module.exports) {
     RETURN_CUTOFF_HOUR: RETURN_CUTOFF_HOUR,
     addCalendarDays: addCalendarDays,
     computeBackToWorkDate: computeBackToWorkDate,
+    parseUtcOffset: parseUtcOffset,
+    localMidnightMs: localMidnightMs,
+    END_BEFORE_RETURN_DAY_MS: END_BEFORE_RETURN_DAY_MS,
+    alignScheduleToReturnDay: alignScheduleToReturnDay,
     formatBackToWorkDate: formatBackToWorkDate,
     needsUpdate: needsUpdate,
     phoneHref: phoneHref,

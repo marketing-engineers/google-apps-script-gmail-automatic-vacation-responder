@@ -17,7 +17,18 @@ const UPDATE_TOLERANCE_MS = 60 * 60 * 1000;
 function turnOnVacationResponder() {
   try {
     const config = parseConfig(PropertiesService.getScriptProperties().getProperties());
-    const schedule = computeSchedule(Date.now(), config.daysActive);
+    const timeZone = Session.getScriptTimeZone();
+    const formatLocal = function (ms, pattern) {
+      return Utilities.formatDate(new Date(ms), timeZone, pattern);
+    };
+
+    // DAYS_ACTIVE decides the return day; Gmail then stops replying when that day starts.
+    const computed = computeSchedule(Date.now(), config.daysActive);
+    const returnDate = computeBackToWorkDate(formatLocal(computed.endMs, 'yyyy-MM-dd HH:mm'));
+    const returnDayStartMs = localMidnightMs(returnDate, function (ms) {
+      return parseUtcOffset(formatLocal(ms, 'XXX'));
+    });
+    const schedule = alignScheduleToReturnDay(computed, returnDayStartMs);
 
     const current = Gmail.Users.Settings.getVacation('me');
     const currentState = {
@@ -29,10 +40,7 @@ function turnOnVacationResponder() {
       return;
     }
 
-    const timeZone = Session.getScriptTimeZone();
-    const startDate = Utilities.formatDate(new Date(schedule.startMs), timeZone, 'yyyy-MM-dd');
-    const endDateTime = Utilities.formatDate(new Date(schedule.endMs), timeZone, 'yyyy-MM-dd HH:mm');
-    const backToWorkDate = formatBackToWorkDate(startDate, computeBackToWorkDate(endDateTime));
+    const backToWorkDate = formatBackToWorkDate(formatLocal(schedule.startMs, 'yyyy-MM-dd'), returnDate);
 
     const templateHtml = HtmlService.createHtmlOutputFromFile(config.templateName).getContent();
     const responseBody = renderTemplate(templateHtml, buildTemplateVariables(config, backToWorkDate));
