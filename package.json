@@ -1,4 +1,11 @@
 {
+  "private": true,
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
     "@google/clasp": "^3.0.6-alpha"
   }
