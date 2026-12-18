@@ -191,6 +191,87 @@ function needsUpdate(current, schedule, toleranceMs) {
   return Math.abs(current.endMs - schedule.endMs) > toleranceMs;
 }
 
+/**
+ * Builds the placeholder values for both email templates.
+ * @param {Readonly<Object>} config Output of parseConfig.
+ * @param {string} backToWorkDate Display-ready date string.
+ * @returns {Object<string, string>}
+ */
+function buildTemplateVariables(config, backToWorkDate) {
+  return {
+    backToWorkDate: backToWorkDate,
+    companyLogoUrl: config.companyLogoUrl,
+    companyName: config.companyName,
+    yourName: config.yourName,
+    phoneNumber: config.phoneNumber,
+    websiteUrl: config.websiteUrl,
+    logoMaxWidth: String(config.logoMaxWidthPx),
+    logoAltText: config.logoAltText,
+    outOfOfficeMessage: config.outOfOfficeMessage
+  };
+}
+
+/**
+ * Escapes text for safe use in HTML element content and quoted attributes.
+ * @param {string} value
+ * @returns {string}
+ */
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
+ * Renders an email template.
+ *
+ * - `{{#key}}...{{/key}}` keeps its content only when `key` is non-empty.
+ * - `{{key}}` is replaced with the HTML-escaped value.
+ *
+ * Values are inserted through a replacer function, so `$` sequences in
+ * values are never treated as replacement patterns. Any placeholder without
+ * a matching variable throws, which keeps both templates in sync with the code.
+ * @param {string} html
+ * @param {Object<string, string>} variables
+ * @returns {string}
+ */
+function renderTemplate(html, variables) {
+  const has = function (key) {
+    return Object.prototype.hasOwnProperty.call(variables, key);
+  };
+  const requireKey = function (key) {
+    if (!has(key)) {
+      throw new Error(`Template placeholder {{${key}}} has no value.`);
+    }
+    return variables[key] === undefined || variables[key] === null ? '' : String(variables[key]);
+  };
+
+  const sectionPattern = /\{\{#(\w+)\}\}([\s\S]*?)\{\{\/\1\}\}/g;
+  let output = html;
+  let previous;
+  do {
+    previous = output;
+    output = output.replace(sectionPattern, function (match, key, body) {
+      return requireKey(key) === '' ? '' : body;
+    });
+  } while (output !== previous);
+
+  const leftovers = output.match(/\{\{[^}]*\}\}/g) || [];
+  for (let i = 0; i < leftovers.length; i++) {
+    if (!/^\{\{\w+\}\}$/.test(leftovers[i])) {
+      throw new Error(`Template contains an unbalanced or malformed placeholder: ${leftovers[i]}`);
+    }
+  }
+
+  // Single pass: inserted values are never scanned for placeholders again.
+  return output.replace(/\{\{(\w+)\}\}/g, function (match, key) {
+    return escapeHtml(requireKey(key));
+  });
+}
+
 // Node.js test hook. Apps Script has no `module`, so it skips this block.
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
@@ -201,6 +282,9 @@ if (typeof module !== 'undefined' && module.exports) {
     selectTemplate: selectTemplate,
     computeSchedule: computeSchedule,
     addCalendarDays: addCalendarDays,
-    needsUpdate: needsUpdate
+    needsUpdate: needsUpdate,
+    buildTemplateVariables: buildTemplateVariables,
+    escapeHtml: escapeHtml,
+    renderTemplate: renderTemplate
   };
 }
