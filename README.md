@@ -214,7 +214,7 @@ Monday       ←─── Return Date Shown in Email
 #### Adding Your Company Logo
 
 1. **Prepare Your Logo**
-   - **Recommended formats**: PNG (preferred), JPG, or SVG
+   - **Recommended formats**: PNG (preferred) or JPG (avoid SVG: Gmail and Outlook do not render it)
    - **Recommended size**: 200-400px wide, maintain aspect ratio
    - **File size**: Keep under 100KB for faster loading
 
@@ -307,6 +307,10 @@ The new template system supports:
 - **Accessibility**: Proper alt text and semantic HTML structure
 - **Email compatibility**: Inline CSS for maximum email client support
 
+#### Template Files
+- `gmail-response.html`: the default branded template, used by `turnOnVacationResponder`. It loads the Poppins web font from Google Fonts and falls back to system fonts where the font is blocked.
+- `gmail-response-compatible.html`: a table-based variant with Arial/Helvetica fonts and no external resources, aimed at clients with limited CSS support such as Outlook desktop. There is no `CONFIG` option for it yet: to use it, change `'gmail-response'` to `'gmail-response-compatible'` in the `HtmlService.createHtmlOutputFromFile(...)` call in `Code.gs`.
+
 #### Email Client Testing
 The template has been optimized for:
 - Gmail (web, iOS, Android)
@@ -326,7 +330,7 @@ The template automatically adapts to mobile devices with:
 - Logo URLs must use HTTPS for security
 - No JavaScript or external scripts (email clients block these)
 - All styling is inline for maximum compatibility
-- No tracking pixels or external dependencies
+- No tracking pixels; the only external resources are your logo URL and, in `gmail-response.html`, the Google Fonts stylesheet
 
 ***
 
