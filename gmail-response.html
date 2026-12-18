@@ -82,17 +82,11 @@
 
                                         {{#urgentEmail}}<p class="me-text" style="margin: 0; padding: 0 0 20px 0; font-family: 'Poppins', Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.6; font-weight: 300; color: #303030; text-align: left;">For urgent matters, please email <a class="me-link" href="mailto:{{urgentEmail}}" style="color: #303030; font-weight: 400; text-decoration: none; border-bottom: 2px solid #e9b44c;">{{urgentEmail}}</a>.</p>{{/urgentEmail}}
 
-                                        <!-- Signature, divided from the message by a 2px rule -->
-                                        <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="width: 100%;">
-                                            <tr>
-                                                <td class="me-block" style="border-top: 2px solid #303030; padding-top: 20px; text-align: left;">
-                                                    <p class="me-text" style="margin: 0; padding: 0 0 4px 0; font-family: 'Poppins', Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.6; font-weight: 300; color: #303030;">Best regards,</p>
-                                                    <p class="me-text" style="margin: 0; font-family: 'Poppins', Arial, Helvetica, sans-serif; font-size: 16px; line-height: 1.35; font-weight: 700; color: #303030;">{{yourName}}</p>
-                                                    <p class="me-text" style="margin: 0; font-family: 'Poppins', Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.6; font-weight: 400; color: #303030;">{{companyName}}</p>
-                                                    {{#websiteUrl}}<p style="margin: 8px 0 0 0; font-family: 'Poppins', Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.6; font-weight: 400;"><a class="me-link" href="{{websiteUrl}}" style="color: #303030; text-decoration: none; border-bottom: 2px solid #e9b44c;">{{websiteUrl}}</a></p>{{/websiteUrl}}
-                                                </td>
-                                            </tr>
-                                        </table>
+                                        <!-- Signature: closing line, then name, company and website as one tight block -->
+                                        <p class="me-text" style="margin: 0; padding: 0 0 8px 0; font-family: 'Poppins', Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.6; font-weight: 300; color: #303030; text-align: left;">Best regards,</p>
+                                        <p class="me-text" style="margin: 0; font-family: 'Poppins', Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.6; font-weight: 700; color: #303030; text-align: left;">{{yourName}}</p>
+                                        <p class="me-text" style="margin: 0; font-family: 'Poppins', Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.6; font-weight: 300; color: #303030; text-align: left;">{{companyName}}</p>
+                                        {{#websiteUrl}}<p style="margin: 0; font-family: 'Poppins', Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.6; font-weight: 400; text-align: left;"><a class="me-link" href="{{websiteUrl}}" style="color: #303030; text-decoration: none; border-bottom: 2px solid #e9b44c;">{{websiteLabel}}</a></p>{{/websiteUrl}}
                                     </td>
                                     <!-- Hard 8px offset shadow, built from table cells because many clients drop box-shadow -->
                                     <td class="me-shadow" width="8" valign="top" style="width: 8px; background-color: #c2c2c6;">

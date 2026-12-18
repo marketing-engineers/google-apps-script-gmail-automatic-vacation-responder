@@ -114,7 +114,7 @@ Selected with `TEMPLATE_NAME`:
 Placeholders are `{{name}}`; `{{#name}}...{{/name}}` is rendered only when `name` is non-empty, so unset sections are absent from the HTML rather than hidden with CSS (which Outlook ignores). Both templates must use the same placeholders, except `fontStylesheetUrl` (branded only); `npm test` enforces this.
 
 Design: the Marketing Engineers company design system, adapted to what email clients render.
-- Square blocks on `#f8f8ff` with a 3px `#303030` border and an 8px hard offset shadow, joined by 20px × 3px connectors: title block and message block (message, return date, optional urgent-contact line, signature).
+- Square blocks on `#f8f8ff` with a 3px `#303030` border and an 8px hard offset shadow, joined by 20px × 3px connectors: title block and message block (message, return date, optional urgent-contact line, signature). The signature is body size: closing line, then name (bold), company and website (shown without `https://`) as one block, no divider.
 - Shadow drawn as solid `#c2c2c6` (the 45% gray on the page) in table cells; Gmail and Outlook drop `box-shadow` and alpha.
 - Body 14px Poppins Light (Arial in the compatible template), small bold headings, sentence case, left-aligned.
 - `#e9b44c` only as the underline of the website and urgent-contact links.
@@ -148,6 +148,7 @@ The script is split into a thin **adapter** that talks to Google and a **pure co
 | `addCalendarDays(isoDate, days)` | Calendar-day math on `yyyy-MM-dd`, immune to daylight saving changes. |
 | `formatBackToWorkDate(startDate, backToWorkDate)` | Writes the return date in words; names the weekday only up to 7 days after the start date. |
 | `needsUpdate(current, schedule, toleranceMs)` | Decides whether Gmail's responder must be rewritten. |
+| `displayUrl(url)` | Website link text without `https://` and trailing slash. |
 | `buildTemplateVariables(config, backToWorkDate)` | Maps config to template placeholders. |
 | `renderTemplate(html, variables)` | Keeps or drops `{{#key}}` blocks, HTML-escapes values, rejects unknown placeholders. |
 

@@ -40,7 +40,7 @@ for (const templateName of domain.TEMPLATE_NAMES) {
     assert.match(output, /<a href="https:\/\/example\.com"[^>]*>\s*<img [^>]*src="https:\/\/example\.com\/assets\/logo\.png"/);
     assert.match(output, /max-width: 150px;/);
     assert.match(output, /I will be back on Monday, January 19/);
-    assert.match(output, /<a [^>]*href="https:\/\/example\.com"[^>]*>https:\/\/example\.com<\/a>/);
+    assert.match(output, /<a [^>]*href="https:\/\/example\.com"[^>]*>example\.com<\/a>/);
     assert.match(output, /For urgent matters, please email <a [^>]*href="mailto:urgent@example\.com"[^>]*>urgent@example\.com<\/a>\./);
     assert.doesNotMatch(output, />Urgent</, 'no attention-grabbing urgent badge');
     assert.match(output, /Example &amp; Co/);
@@ -80,6 +80,14 @@ for (const templateName of domain.TEMPLATE_NAMES) {
     assert.doesNotMatch(html, /<script/i);
   });
 }
+
+test('signature keeps the name at body size so the return date stays the only heading', () => {
+  for (const templateName of domain.TEMPLATE_NAMES) {
+    const html = readTemplate(templateName);
+    assert.match(html, /font-size: 14px;[^"]*font-weight: (700|bold);[^"]*">\{\{yourName\}\}</, templateName);
+    assert.doesNotMatch(html, /border-top: 2px solid/, `${templateName}: no rule above the signature`);
+  }
+});
 
 test('compatible template keeps every style inline and loads nothing external', () => {
   const html = readTemplate('gmail-response-compatible');
